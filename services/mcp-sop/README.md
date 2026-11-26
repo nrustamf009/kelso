@@ -1,76 +1,59 @@
-# SOP Copilot — cited answers from airport procedures (MCP server)
+# mcp-sop — cited answers from airport procedures
 
-Prototype. Remote MCP server (Streamable HTTP) that returns procedure clauses
-with citations. Rule enforced in the server: **no matching clause → no answer**
-(`status: "no_basis"`), and the question is logged as a possible SOP gap.
-
-Works with any MCP client: Thunderbolt (self-hosted AI client, MPL-2.0),
-Claude Desktop, Claude Code. The documents in `docs/` are **synthetic demo
-content, not operational guidance**.
+Remote MCP server (Streamable HTTP, stateless). Rule enforced in the server:
+**no matching clause → no answer** (`status: "no_basis"`), and the question is
+logged as an SOP gap. Documents live in `data/synthetic/sop` (synthetic demo
+content, not operational guidance).
 
 ## Tools
 
 | Tool | Read-only | What it does |
 |---|---|---|
-| `search_sop(query, top_k)` | yes | BM25 search (Haystack) over clauses; returns `citation`, text, version, effective date, score |
-| `get_clause(doc_id, clause)` | yes | Full text of one clause, e.g. `RS-01`, `4.2` |
-| `list_documents()` | yes | Documents in the index with version, owner, status |
-| `report_gap(question, comment)` | no | Logs a question the SOPs did not answer |
+| `answer_question(question)` | yes* | Retrieve → answer (extractive, or model + verifier) → citations |
+| `search_sop(query, top_k)` | yes* | Matching clauses with citation, version, effective date, coverage score |
+| `get_clause(doc_id, clause)` | yes | Full clause text |
+| `list_documents()` | yes | Documents with version, owner, status, retrieval mode |
+| `list_gaps(limit)` | yes | Questions the procedures could not answer |
+| `verify_audit()` | yes | Recomputes the audit hash chain |
+| `report_gap(question, comment)` | no | Logs a gap by hand |
 
-Every call is appended to `audit.jsonl` (time, tool, query, citations returned).
-Unanswered questions go to `gaps.jsonl`.
+\* These tools write only to the audit log and the gap list; they never change procedures or reports.
+
+## How retrieval decides
+
+1. Question and clauses are normalized (stop words removed, light stemming, a small ramp glossary such as PPE, tug, GPU).
+2. BM25 ranks clauses. **Coverage** = IDF-weighted share of the question's content words found in the clause. A clause passes if coverage ≥ `SOP_MIN_COVERAGE` (0.40) or, with embeddings on, cosine ≥ `SOP_EMBED_MIN` (0.82).
+3. Passing clauses are ordered by reciprocal rank fusion of BM25, coverage and embeddings.
+4. No passing clause → `no_basis`.
+
+Embeddings: set `CLEARWAY_EMBED_MODEL=intfloat/multilingual-e5-small` and `pip install -e ".[embeddings]"`. Without it, only questions that share words with the procedures can match (English here).
+
+## Answers
+
+- `CLEARWAY_MODEL=extractive` (default): the answer is the clause's own best-matching sentences plus the citation. No model, nothing invented.
+- `CLEARWAY_MODEL=ollama:llama3.1` (or any any-llm `provider:model`): the model writes the answer; the verifier checks citations were retrieved and every number appears in a cited clause; otherwise the extractive answer is returned and the rejection is logged. Tier 1 data goes to a cloud provider only if listed in `CLEARWAY_TIER1_CLOUD`.
 
 ## Run
 
 ```bash
-pip install "mcp[cli]>=2.3" haystack-ai pyyaml
-python server.py                     # http://127.0.0.1:8000/mcp
-python test_client.py                # 13 test questions, expect 13/13
+pip install -e ".[dev,docs]"     # from the repo root
+make dev                         # http://127.0.0.1:8000/mcp
+make test && make eval
 ```
 
-Environment variables: `SOP_HOST`, `SOP_PORT`, `SOP_DOCS_DIR`, `SOP_MIN_SCORE`
-(default `0.68`, calibrated on the test set), `SOP_ALLOWED_HOSTS`
-(comma-separated; turns on DNS-rebinding protection — set it for any non-local deployment).
+Current eval (BM25 only, no embeddings): 42/45 covered questions correct (93.3%), 12/12 "not covered" refused, 8 other-language questions skipped until embeddings are on.
 
 ## Connect to Thunderbolt
 
-**Option A — as a user (desktop app):**
-Settings → Connections → New Connection
-- Name: `sop`
-- Server URL: `http://localhost:8000/mcp`
-- Transport: `HTTP`
-- Test connection → Add Server
+User (desktop): Settings → Connections → New Connection → URL `http://localhost:8000/mcp`, transport HTTP → Test connection → Add Server. Add a skill `sop-answer` with the rules from `ANSWER_RULES` in `server.py`.
 
-Desktop and mobile connect to loopback servers directly. The web app goes
-through the Thunderbolt backend, which refuses loopback and private addresses,
-so for the web app deploy the server on an address the backend can reach.
-
-Then create a skill (Settings → Skills → New Skill), slug `sop-answer`,
-and paste the rules from `ANSWER_RULES` in `server.py` as its instructions.
-
-**Option B — as an admin (self-hosted backend, hosted agent):**
-
+Admin (hosted agent):
 ```bash
 AGENT_ENABLED=true
-AGENT_MCP_SERVERS='[{"name":"sop","url":"http://sop-copilot:8000/mcp","allowedTools":["search_sop","get_clause","list_documents"]}]'
-AGENT_SYSTEM_PROMPT="<paste ANSWER_RULES>"
+AGENT_MCP_SERVERS='[{"name":"sop","url":"http://sop:8000/mcp","allowedTools":["answer_question","search_sop","get_clause","list_documents"]}]'
 ```
+The hosted agent offers only tools marked `readOnlyHint`.
 
-The hosted agent only offers tools marked `readOnlyHint`, which is why the
-three search tools carry that annotation. The server runs in stateless mode
-because Thunderbolt reuses one connection for all visitors.
+## Environment
 
-## Licensing notes
-
-- This server is separate code and does not modify Thunderbolt, so MPL-2.0
-  obligations do not apply to it. If you change Thunderbolt's own files and
-  distribute them, those changed files must stay under MPL-2.0 with source available.
-- Do not use "Thunderbird", "Thunderbolt" or "Mozilla" in the product name or
-  logo. Describing compatibility ("works with Thunderbolt") is fine.
-
-## Next steps
-
-1. Multilingual retrieval: add an embedding retriever (Haystack) so questions in
-   other languages match English SOPs. BM25 matches words only.
-2. Swap BM25 threshold for a hybrid score plus a reranker; grow the test set to 50+ questions.
-3. Add the incident tools (SkySafe) to the same server, sharing the audit log.
+`SOP_HOST`, `SOP_PORT`, `SOP_DOCS_DIR`, `SOP_MIN_COVERAGE`, `SOP_EMBED_MIN`, `SOP_ALLOWED_HOSTS` (turns on DNS-rebinding protection; set it for any non-local deployment), `CLEARWAY_MODEL`, `CLEARWAY_TIER1_CLOUD`, `CLEARWAY_EMBED_MODEL`, `CLEARWAY_AUDIT_DB`, `CLEARWAY_DATA_DB`.

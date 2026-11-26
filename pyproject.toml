@@ -1,0 +1,38 @@
+[project]
+name = "clearway"
+version = "0.2.0"
+description = "Self-hosted frontline copilot for airport ground operations (prototype)"
+requires-python = ">=3.12"
+dependencies = [
+  "mcp[cli]>=2.3",
+  "haystack-ai>=2.0",
+  "pyyaml>=6",
+  "any-llm-sdk>=1.50",
+]
+
+[project.optional-dependencies]
+docs = ["pypdf>=5", "python-docx>=1.1"]
+embeddings = ["sentence-transformers>=3"]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["services/gateway"]
+include = ["clearway_gateway*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["services/mcp-sop", "services/gateway"]
+
+[tool.ruff]
+line-length = 110
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["clearway_gateway", "answer", "ingest", "retrieval"]

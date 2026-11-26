@@ -1,0 +1,18 @@
+# DEMO - synthetic content. Generic ground-handling occurrence taxonomy for the prototype.
+# Not copied from any operator's form. Each airport maps this to its own scheme.
+# mandatory: true -> starts the 72-hour reporting clock (Regulation (EU) 376/2014 style).
+categories:
+  ground_collision:   {label: "Ground collision (vehicle or equipment with aircraft)", mandatory: true,  severity: [high, medium]}
+  near_miss_vehicle:  {label: "Near miss between vehicle and aircraft or person",       mandatory: false, severity: [medium, low]}
+  jet_blast:          {label: "Jet blast or propeller wash event",                       mandatory: true,  severity: [high, medium]}
+  fod:                {label: "Foreign object debris found",                             mandatory: false, severity: [medium, low]}
+  injury:             {label: "Injury to a person",                                      mandatory: true,  severity: [high, medium, low]}
+  dangerous_goods:    {label: "Dangerous goods damaged, leaking or mis-loaded",          mandatory: true,  severity: [high, medium]}
+  loading_error:      {label: "Load not as per loading instruction",                     mandatory: true,  severity: [high, medium]}
+  speeding:           {label: "Vehicle speed or route violation airside",               mandatory: false, severity: [medium, low]}
+  ppe:                {label: "PPE not worn or unsuitable",                              mandatory: false, severity: [low]}
+  fuel_spill:         {label: "Fuel or fluid spill on the apron",                        mandatory: true,  severity: [high, medium, low]}
+  weather_procedure:  {label: "Severe weather procedure not followed",                   mandatory: false, severity: [medium, low]}
+phases: [arrival, on_stand, loading, fuelling, pushback, towing, de_icing, other]
+stands: ["50", "51", "52", "53", "54", "55", "60", "61", "62", "70", "71", "72"]
+equipment: [belt_loader, baggage_tug, pushback_tractor, gpu, catering_truck, fuel_bowser, passenger_stairs, de_icing_truck, none]

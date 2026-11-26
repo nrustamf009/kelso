@@ -102,3 +102,12 @@ Demo script outline (3 minutes)
 4. 1:50–2:30 Supervisor in Thunderbolt: "What keeps happening at stands 50–55?" → counts, examples, linked SOP clauses.
 5. 2:30–2:50 Audit page: every AI action, model, sources, approver; chain verified. Switch to local-only model.
 6. 2:50–3:00 Scale: the same servers run in every A4I airport; phase 2 shares de-identified lessons across the network.
+
+---
+
+## Progress
+
+- 2026-11-26 Phase 0 done. Phase 1: gateway, verifier, coverage gate and eval in place; 36 tests green.
+  Eval (BM25 only): 42/45 = 93.3%, 12/12 refusals, 8 multilingual skipped. Not run here: real embeddings
+  and real model calls (no model downloads or API keys in that environment). Next: run `make eval` with
+  `CLEARWAY_EMBED_MODEL=intfloat/multilingual-e5-small`, then start phase 2.

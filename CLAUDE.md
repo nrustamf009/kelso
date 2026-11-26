@@ -18,5 +18,8 @@ Read ARCHITECTURE.md before changing anything. Work phase by phase from docs/PLA
 - Each phase ends with `make test` and `make eval` green and a short note in docs/PLAN.md under "Progress".
 
 ## Progress
-- Phase 0: not started
-- mcp-sop v0.1 exists: BM25, citations, audit log, 13/13 tests
+- Phase 0: done. Monorepo, `make test/eval/dev/data`, CI workflow, taxonomy, 200 seeded synthetic incidents.
+- Phase 1: mostly done. `services/gateway` (tiers, hash-chained audit, PII masking, any-llm door);
+  mcp-sop v0.2 with coverage gate, hybrid retrieval code, `answer_question` with verifier, 65-question eval.
+  Eval BM25-only: 93.3% covered, 0 false answers. Open: run with real embeddings (target 95%, other
+  languages), run model mode against a real local model, PDF/DOCX ingestion test with a sample file.

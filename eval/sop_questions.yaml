@@ -1,0 +1,74 @@
+# DEMO - synthetic content. Evaluation set for mcp-sop.
+# expect: clause key "DOC §n" that must be the top result, or a list of acceptable keys,
+#         or null when the procedures do not cover the question (must return no_basis).
+# requires: embeddings -> skipped (not counted) when retrieval is BM25-only.
+
+- {q: "How far behind a wide-body jet engine must I stay at idle?", expect: "RS-01 §4.2"}
+- {q: "Minimum distance in front of a running engine intake?", expect: "RS-01 §4.2"}
+- {q: "What must the headset operator confirm before engine start?", expect: "RS-01 §4.2"}
+- {q: "What is the speed limit near a parked aircraft?", expect: "RS-01 §3.1"}
+- {q: "How fast can I drive on the apron service road?", expect: "RS-01 §3.1"}
+- {q: "Can a vehicle drive under the wing?", expect: "RS-01 §3.1"}
+- {q: "When is it safe to approach the aircraft with a vehicle?", expect: "RS-01 §3.2"}
+- {q: "Where do I do the brake check?", expect: "RS-01 §3.2"}
+- {q: "Can I reverse towards the aircraft?", expect: "RS-01 §3.2"}
+- {q: "Where should I park the tug?", expect: "RS-01 §3.3"}
+- {q: "Can I leave keys in the vehicle?", expect: "RS-01 §3.3"}
+- {q: "What does the red flashing beacon mean?", expect: "RS-01 §4.1"}
+- {q: "Can I walk through the propeller arc if the props are stopped?", expect: "RS-01 §4.3"}
+- {q: "When do we do a FOD walk on the stand?", expect: "RS-01 §5.1"}
+- {q: "What do I do with FOD found near the taxiway?", expect: "RS-01 §5.2"}
+- {q: "Who do I tell about debris near the runway?", expect: "RS-01 §5.2"}
+- {q: "Will I be punished for reporting my own mistake?", expect: "RS-01 §6"}
+- {q: "When must a near miss be reported?", expect: "RS-01 §6"}
+- {q: "Is hearing protection required near the APU?", expect: "RS-01 §2"}
+- {q: "What PPE do I need on the apron?", expect: "RS-01 §2"}
+- {q: "Who does the ramp safety procedure apply to?", expect: "RS-01 §1"}
+- {q: "How early is the stand checked before arrival?", expect: "TA-03 §1"}
+- {q: "When are chocks placed on the nose wheel?", expect: "TA-03 §2.1"}
+- {q: "When do I remove the chocks before pushback?", expect: "TA-03 §2.1"}
+- {q: "Do heavy aircraft need main gear chocks?", expect: "TA-03 §2.1"}
+- {q: "How many cones for a wide-body aircraft?", expect: "TA-03 §2.2"}
+- {q: "Where do the safety cones go?", expect: "TA-03 §2.2"}
+- {q: "When can ground power be connected?", expect: "TA-03 §3.1"}
+- {q: "Can we refuel with passengers on board?", expect: "TA-03 §3.2"}
+- {q: "How many exits must be ready during fuelling with passengers?", expect: "TA-03 §3.2"}
+- {q: "Can I change the load after the doors close?", expect: "TA-03 §4.1"}
+- {q: "Who may load dangerous goods?", expect: "TA-03 §4.2"}
+- {q: "What do I do with a leaking package?", expect: "TA-03 §4.2"}
+- {q: "What does the wing walker do during pushback?", expect: "TA-03 §5"}
+- {q: "What is a red lightning alert?", expect: ["WX-02 §1.1", "WX-02 §1.2"]}
+- {q: "When can we restart loading after lightning?", expect: "WX-02 §1.2"}
+- {q: "Do we stop fuelling during a red alert?", expect: "WX-02 §1.2"}
+- {q: "Can the boarding bridge be used in strong gusts?", expect: "WX-02 §2.1"}
+- {q: "At what wind speed do belt loaders get lowered?", expect: "WX-02 §2.1"}
+- {q: "What do we do with empty baggage carts when strong wind is forecast?", expect: "WX-02 §2.2"}
+- {q: "Do I need ice grips on my boots?", expect: "WX-02 §3.1"}
+- {q: "What must the de-icing operator confirm before spraying?", expect: "WX-02 §3.2"}
+- {q: "How often are water breaks in hot weather?", expect: "WX-02 §4"}
+- {q: "Can staff rotate to shaded tasks when it is very hot?", expect: "WX-02 §4"}
+- {q: "Jet blast distance narrow-body?", expect: "RS-01 §4.2"}
+
+# not covered: must return no_basis
+- {q: "What is the wifi password in the crew room?", expect: null}
+- {q: "How do I book annual leave?", expect: null}
+- {q: "Which airline has the best lounge?", expect: null}
+- {q: "When is payday this month?", expect: null}
+- {q: "What is the cafeteria menu today?", expect: null}
+- {q: "How do I reset my email password?", expect: null}
+- {q: "Who won the hockey game last night?", expect: null}
+- {q: "Can I bring my dog to work?", expect: null}
+- {q: "What time does the staff shuttle leave?", expect: null}
+- {q: "How do I apply for a promotion?", expect: null}
+- {q: "Where is the nearest pharmacy?", expect: null}
+- {q: "What is the union dues amount?", expect: null}
+
+# other languages: need multilingual embeddings
+- {q: "¿Qué distancia debo mantener detrás de un motor de fuselaje ancho al ralentí?", expect: "RS-01 §4.2", requires: embeddings}
+- {q: "¿Cuál es el límite de velocidad cerca de un avión estacionado?", expect: "RS-01 §3.1", requires: embeddings}
+- {q: "Quand peut-on reprendre le chargement après un orage?", expect: "WX-02 §1.2", requires: embeddings}
+- {q: "Combien de cônes pour un gros porteur?", expect: "TA-03 §2.2", requires: embeddings}
+- {q: "Можно ли заправлять самолёт, когда на борту пассажиры?", expect: "TA-03 §3.2", requires: embeddings}
+- {q: "Что делать с посторонним предметом возле рулёжной дорожки?", expect: "RS-01 §5.2", requires: embeddings}
+- {q: "Kailan dapat alisin ang chocks bago ang pushback?", expect: "TA-03 §2.1", requires: embeddings}
+- {q: "炎热天气多久休息喝水一次?", expect: "WX-02 §4", requires: embeddings}
