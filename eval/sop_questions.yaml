@@ -18,8 +18,8 @@
 - {q: "Can I walk through the propeller arc if the props are stopped?", expect: "RS-01 §4.3"}
 - {q: "When do we do a FOD walk on the stand?", expect: "RS-01 §5.1"}
 - {q: "What do I do with FOD found near the taxiway?", expect: "RS-01 §5.2"}
-- {q: "Who do I tell about debris near the runway?", expect: "RS-01 §5.2"}
-- {q: "Will I be punished for reporting my own mistake?", expect: "RS-01 §6"}
+- {q: "Who do I tell about debris near the runway?", expect: ["RS-01 §5.2", "AR-01 §4.3"]}  # both documents cover it
+- {q: "Will I be punished for reporting my own mistake?", expect: ["RS-01 §6", "AR-01 §10.2"]}  # both documents cover it
 - {q: "When must a near miss be reported?", expect: "RS-01 §6"}
 - {q: "Is hearing protection required near the APU?", expect: "RS-01 §2"}
 - {q: "What PPE do I need on the apron?", expect: "RS-01 §2"}
@@ -48,6 +48,22 @@
 - {q: "How often are water breaks in hot weather?", expect: "WX-02 §4"}
 - {q: "Can staff rotate to shaded tasks when it is very hot?", expect: "WX-02 §4"}
 - {q: "Jet blast distance narrow-body?", expect: "RS-01 §4.2"}
+
+# fictional airport rules (AR-01, Lakemont International Airport)
+- {q: "Do the airside rules apply to caterers and cleaners?", expect: "AR-01 §1.1"}
+- {q: "What if my company procedure says something different from the airport rules?", expect: "AR-01 §1.2"}
+- {q: "How many visitors can one person escort?", expect: "AR-01 §2.2"}
+- {q: "I lost my airside pass, what do I do?", expect: "AR-01 §2.3"}
+- {q: "How often do I renew my airside driving permit?", expect: "AR-01 §3.1"}
+- {q: "Who has right of way on the apron?", expect: "AR-01 §3.3"}
+- {q: "Can I cross a taxiway?", expect: "AR-01 §3.4"}
+- {q: "Can I use my phone while driving airside?", expect: "AR-01 §3.5"}
+- {q: "Do I need headlights on during the day airside?", expect: "AR-01 §3.6"}
+- {q: "How big is the fuelling safety zone?", expect: "AR-01 §5.1"}
+- {q: "What do I do if I find a fuel spill?", expect: "AR-01 §5.2"}
+- {q: "Can I vape airside?", expect: "AR-01 §6"}
+- {q: "What changes when low visibility procedures are active?", expect: ["AR-01 §7.1", "AR-01 §7.2"]}
+- {q: "How far do I keep from snow clearing teams?", expect: "AR-01 §9.1"}
 
 # not covered: must return no_basis
 - {q: "What is the wifi password in the crew room?", expect: null}

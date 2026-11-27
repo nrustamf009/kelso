@@ -42,7 +42,7 @@ GLOSSARY = {
 }
 STOPWORDS = frozenset("""a an the is are am be been was were to of in on at for and or what when where which who whom
 why how do does did i we you my our your me us it its this that these those there can could should would will shall
-may with from by as if then than so any some all about into over under up down out has have had""".split())
+may with from by as if then than so any some all about has have had""".split())  # keep spatial words: under, over, into
 _WORD = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)?")
 
 
@@ -52,10 +52,10 @@ def stem(w: str) -> str:
     if w in irregular:
         return irregular[w]
     for suf in ("ing", "ed", "es", "s"):
-        if len(w) > len(suf) + 3 and w.endswith(suf):
+        if len(w) > len(suf) + 2 and w.endswith(suf):
             w = w[: -len(suf)]
             break
-    return w[:-1] if len(w) > 4 and w.endswith("e") else w
+    return w[:-1] if len(w) > 3 and w.endswith("e") else w
 
 
 def normalize(text: str) -> str:
@@ -114,6 +114,7 @@ class Index:
         self.by_key = {c.key: c for c in clauses}
         self.cover_min = cover_min if cover_min is not None else float(os.getenv("SOP_MIN_COVERAGE", "0.40"))
         self.embed_min = embed_min if embed_min is not None else float(os.getenv("SOP_EMBED_MIN", "0.82"))
+        self.title_terms = {c.key: set(normalize(c.title).split()) for c in clauses}
         self.terms = {c.key: set(normalize(f"{c.doc_title}. {c.title}. {c.text}").split()) for c in clauses}
         n = len(clauses)
         df = Counter(t for ts in self.terms.values() for t in ts)
@@ -154,11 +155,14 @@ class Index:
         keys = set(bm_rank) | set(cos_rank)
         cov = {k: self.coverage(qt, k) for k in keys}
         cov_rank = {k: i for i, k in enumerate(sorted(keys, key=lambda k: (-cov[k], bm_rank.get(k, 999))))}
+        # clause titles summarise the clause: a question that matches the title is a strong signal
+        tmatch = {k: self.coverage(qt & self.title_terms[k], k) * len(qt & self.title_terms[k]) for k in keys}
+        title_rank = {k: i for i, k in enumerate(sorted(keys, key=lambda k: (-tmatch[k], bm_rank.get(k, 999))))}
         hits = []
         for k in keys:
             if cov[k] < self.cover_min and cos.get(k, -1) < self.embed_min:
                 continue
-            rrf = 1 / (RRF_K + cov_rank[k])
+            rrf = 1 / (RRF_K + cov_rank[k]) + 0.5 / (RRF_K + title_rank[k])  # title: half weight
             rrf += 1 / (RRF_K + bm_rank[k]) if k in bm_rank else 0
             rrf += 1 / (RRF_K + cos_rank[k]) if k in cos_rank else 0
             hits.append(Hit(self.by_key[k], bm_score.get(k, 0.0), cov[k], cos.get(k), rrf))

@@ -17,8 +17,8 @@ def index():
 
 def test_loads_all_documents():
     docs, clauses = load_dir(ROOT / "data" / "synthetic" / "sop")
-    assert set(docs) == {"RS-01", "TA-03", "WX-02"}
-    assert len(clauses) == 26
+    assert set(docs) == {"AR-01", "RS-01", "TA-03", "WX-02"}
+    assert len(clauses) == 50
     assert all(c.text for c in clauses)
 
 
