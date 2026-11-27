@@ -103,6 +103,39 @@ class AuditLog:
             n += 1
         return VerifyResult(True, n)
 
+    # ---- external anchoring -------------------------------------------------
+    # The chain alone is tamper-evident only against partial edits: someone with
+    # write access could rebuild the whole chain. Anchors close that gap: the head
+    # hash is copied out (to a file here; in production to WORM storage, a signed
+    # email to the safety manager, or an RFC 3161 timestamp service). Rewriting
+    # history then no longer matches the anchors held elsewhere.
+
+    def head(self) -> tuple[int, str]:
+        with self._conn() as c:
+            row = c.execute("SELECT seq, hash FROM audit_event ORDER BY seq DESC LIMIT 1").fetchone()
+        return (row[0], row[1]) if row else (0, GENESIS)
+
+    def anchor(self, path: str | Path) -> dict:
+        seq, h = self.head()
+        rec = {"ts": datetime.now(UTC).isoformat(timespec="seconds"), "seq": seq, "head_hash": h}
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(json.dumps(rec) + "\n")
+        return rec
+
+    def verify_anchors(self, path: str | Path) -> dict:
+        chain = self.verify()
+        if not Path(path).exists():
+            return {"ok": chain.ok, "chain_ok": chain.ok, "anchors": 0, "mismatch_seq": None}
+        with self._conn() as c:
+            hashes = dict(c.execute("SELECT seq, hash FROM audit_event").fetchall())
+        n = 0
+        for line in Path(path).read_text(encoding="utf-8").splitlines():
+            a = json.loads(line)
+            n += 1
+            if a["seq"] and hashes.get(a["seq"]) != a["head_hash"]:
+                return {"ok": False, "chain_ok": chain.ok, "anchors": n, "mismatch_seq": a["seq"]}
+        return {"ok": chain.ok, "chain_ok": chain.ok, "anchors": n, "mismatch_seq": None}
+
     def tail(self, limit: int = 50) -> list[dict]:
         with self._conn() as c:
             c.row_factory = sqlite3.Row

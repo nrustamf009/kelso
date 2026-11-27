@@ -14,7 +14,8 @@ content, not operational guidance).
 | `get_clause(doc_id, clause)` | yes | Full clause text |
 | `list_documents()` | yes | Documents with version, owner, status, retrieval mode |
 | `list_gaps(limit)` | yes | Questions the procedures could not answer |
-| `verify_audit()` | yes | Recomputes the audit hash chain |
+| `question_stats(top)` | yes | Answered questions per clause and not-covered rate; no question text |
+| `verify_audit()` | yes | Recomputes the audit hash chain and checks external anchors |
 | `report_gap(question, comment)` | no | Logs a gap by hand |
 
 \* These tools write only to the audit log and the gap list; they never change procedures or reports.
@@ -45,7 +46,7 @@ Current eval (BM25 only, no embeddings): 42/45 covered questions correct (93.3%)
 
 ## Connect to Thunderbolt
 
-User (desktop): Settings → Connections → New Connection → URL `http://localhost:8000/mcp`, transport HTTP → Test connection → Add Server. Add a skill `sop-answer` with the rules from `ANSWER_RULES` in `server.py`.
+User (desktop): Settings → Connections → New Connection → URL `http://localhost:8000/mcp`, transport HTTP, Credential = the `SOP_TOKEN` value → Test connection → Add Server. Add a skill `sop-answer` with the rules from `ANSWER_RULES` in `server.py`.
 
 Admin (hosted agent):
 ```bash
@@ -56,4 +57,4 @@ The hosted agent offers only tools marked `readOnlyHint`.
 
 ## Environment
 
-`SOP_HOST`, `SOP_PORT`, `SOP_DOCS_DIR`, `SOP_MIN_COVERAGE`, `SOP_EMBED_MIN`, `SOP_ALLOWED_HOSTS` (turns on DNS-rebinding protection; set it for any non-local deployment), `CLEARWAY_MODEL`, `CLEARWAY_TIER1_CLOUD`, `CLEARWAY_EMBED_MODEL`, `CLEARWAY_AUDIT_DB`, `CLEARWAY_DATA_DB`.
+`SOP_TOKEN` (bearer token; set it always outside a laptop), `CLEARWAY_AUDIT_ANCHORS`, `SOP_HOST`, `SOP_PORT`, `SOP_DOCS_DIR`, `SOP_MIN_COVERAGE`, `SOP_EMBED_MIN`, `SOP_ALLOWED_HOSTS` (turns on DNS-rebinding protection; set it for any non-local deployment), `CLEARWAY_MODEL`, `CLEARWAY_TIER1_CLOUD`, `CLEARWAY_EMBED_MODEL`, `CLEARWAY_AUDIT_DB`, `CLEARWAY_DATA_DB`.

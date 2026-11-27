@@ -59,3 +59,28 @@ def test_mask_pii():
     assert "555" not in r.text and "example.com" not in r.text and "55312" not in r.text and "C-FABC" not in r.text
     assert set(r.findings) == {"phone", "email", "staff_id", "aircraft_reg"}
     assert not mask_pii("Chocks on the nose wheel at stand 52.").changed
+
+
+def test_anchor_detects_rebuilt_chain(tmp_path):
+    """Someone with DB access rewrites history and recomputes every hash: chain verifies, anchor does not."""
+    from clearway_gateway.audit import GENESIS, _canonical, sha
+
+    db, anchors = tmp_path / "a.db", tmp_path / "anchors.jsonl"
+    log = AuditLog(db)
+    for i in range(3):
+        log.record(tool="t", status="ok", input_text=str(i))
+    log.anchor(anchors)
+    with sqlite3.connect(db) as c:
+        c.execute("UPDATE audit_event SET status='forged' WHERE seq=2")
+        rows = c.execute("SELECT seq, ts, actor, tool, status, tier, model, input_hash, output_hash, sources, "
+                         "approved_by, detail FROM audit_event ORDER BY seq").fetchall()
+        prev = GENESIS
+        for row in rows:
+            keys = ("ts", "actor", "tool", "status", "tier", "model", "input_hash", "output_hash", "sources",
+                    "approved_by", "detail")
+            h = sha(prev + _canonical(dict(zip(keys, row[1:], strict=True))))
+            c.execute("UPDATE audit_event SET prev_hash=?, hash=? WHERE seq=?", (prev, h, row[0]))
+            prev = h
+    assert log.verify().ok  # the forger rebuilt a consistent chain
+    res = log.verify_anchors(anchors)
+    assert not res["ok"] and res["mismatch_seq"] == 3

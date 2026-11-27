@@ -1,113 +1,58 @@
-# Build plan
+# Build plan — v2 (simplified)
 
-Seven working days to a demo that can be filmed. Each phase ends with something that runs and a check that proves it. Run phases in order; each phase has a ready prompt for Claude Code.
+Five working days to a demo that can be filmed.
 
-| Phase | Days | Result | Done when |
-|---|---|---|---|
-| 0 Setup | 0.5 | Repo, tooling, CI, synthetic data | `make test` green in CI |
-| 1 SOP copilot | 1.5 | Multilingual cited answers, eval set | ≥ 95% clause accuracy, 0 false answers on 50+ questions |
-| 2 Incidents | 1.5 | Voice/photo → draft → confirm → stats | E2E: report sent in < 2 min; stats answer in Thunderbolt |
-| 3 Web app + console | 1.5 | PWA (Ask, Report, My reports) + console | Playwright suite green; Lighthouse accessibility ≥ 95 |
-| 4 Regulation watch | 0.5 | Fixture changes → impacted clauses → review tasks | ≥ 8 of 10 fixtures map to the right clause |
-| 5 Offline, polish, video | 1 | Local model mode, audit verify, demo script | Full demo runs with network off (except video upload) |
+| Day | Result | Done when |
+|---|---|---|
+| 0 | Blockers checked | Terms sections 3–4 and 6 read; eligible = yes, or stop and keep this as a portfolio piece |
+| 1 | EASA corpus | Aerodromes Easy Access Rules XML ingested into clauses with revision; fictional airport rules added |
+| 2 | Multilingual retrieval | Embeddings on; eval ≥ 95% on covered questions, 0 false answers, other languages measured |
+| 3 | Staff page | One mobile page: ask → answer with citation, or "not covered" |
+| 4 | Thunderbolt console | Self-hosted Thunderbolt connected with token; skill `airside-rules`; supervisor questions work, including `question_stats` |
+| 5 | Video and site | 3-minute video, one-page site, application text |
 
----
+## Prompts for Claude Code
 
-## Phase 0 — setup
-
-Tasks
-- Monorepo layout from ARCHITECTURE.md §8. Python 3.12+ with `uv`; Node 24 with npm.
-- `Makefile`: `make dev`, `make test`, `make eval`, `make up` (docker compose).
-- `data/synthetic/`: move SOP fixtures here; generate 200 synthetic incidents with a script (seeded, reproducible). Every synthetic file starts with "DEMO - synthetic content".
-- GitHub Actions: lint, tests, eval.
-
-Prompt
+Day 1
 ```
-Read ARCHITECTURE.md and CLAUDE.md. Do phase 0 from docs/PLAN.md.
-Move services/mcp-sop/docs to data/synthetic/sop and update the server to read SOP_DOCS_DIR.
-Add a seeded generator for 200 synthetic incidents using the taxonomy in ARCHITECTURE.md §3.2.
-Add Makefile targets and a GitHub Actions workflow. Keep test_client passing.
+Read ARCHITECTURE.md and CLAUDE.md. Add an ingest adapter for the EASA Easy Access Rules XML
+(Aerodromes, Reg. (EU) 139/2014) in services/mcp-sop/ingest.py: one clause per article, AMC or GM
+paragraph, with the EASA revision as version and a source URL. Put the file in data/public/easa/.
+Write data/demo/airport-airside-rules.md as clearly fictional airport rules. Update the eval set.
 ```
 
-## Phase 1 — SOP copilot
-
-Tasks
-- Hybrid retrieval: BM25 + local multilingual embeddings, reciprocal rank fusion.
-- `answer_question` tool with citation and number verifier (ARCHITECTURE.md §3.1).
-- `services/gateway`: any-llm wrapper, tier router, audit writer with hash chain.
-- Ingestion for Markdown, PDF and DOCX with numbered headings.
-- `eval/sop_questions.yaml`: 50+ questions in at least 5 languages, 10 of them "not covered".
-- `make eval` prints accuracy, false-answer count, latency p50/p95.
-
-Prompt
+Day 2
 ```
-Do phase 1 from docs/PLAN.md. Build services/gateway first (any-llm, tiers, hash-chained audit),
-then add hybrid retrieval and answer_question to mcp-sop. Write the eval set and make eval.
-Do not lower the threshold to pass the eval; fix retrieval instead. Report the numbers.
+Turn on CLEARWAY_EMBED_MODEL=intfloat/multilingual-e5-small, run make eval, and fix retrieval
+until covered accuracy is >= 95% with 0 false answers. Do not lower thresholds to pass.
+Report numbers per language.
 ```
 
-## Phase 2 — incidents
-
-Tasks
-- `services/mcp-incidents` with the tools in ARCHITECTURE.md §3.2. SQLite in demo, Postgres-ready.
-- `taxonomy.yaml`, mandatory-category flag, 72-hour deadline logic.
-- Tier 2 routing enforced: test that a tier 2 call to a cloud provider raises.
-- Reporter identity table separated; de-identification in read tools.
-
-Prompt
+Day 3
 ```
-Do phase 2 from docs/PLAN.md. Build mcp-incidents with the tool list in ARCHITECTURE.md §3.2.
-Every AI-filled field must be stored with ai_value and human_value. Add tests proving tier 2 never
-reaches a cloud model and that read tools never return reporter identity without safety_manager role.
+Build apps/staff: one mobile page (Next.js, read node_modules/next/dist/docs first) that calls
+answer_question through a server route holding SOP_TOKEN. Follow ARCHITECTURE.md "Staff page".
+Playwright tests: answer with citation, not covered, dark theme, 56 px targets.
 ```
 
-## Phase 3 — web app and console
-
-Tasks
-- `apps/web`: Next.js App Router, Tailwind, zod, Playwright. Follow ARCHITECTURE.md §7 exactly (tokens, screens, tap targets).
-- Server-side MCP proxy route; OIDC login with seeded demo users per role.
-- PWA: Ask, Report (Web Speech API or local Whisper-class transcription; text fallback), My reports, offline queue.
-- Console: Overview, Reports, SOP gaps, Audit (with chain verify), Settings (tier matrix read-only in demo).
-- i18n for the 9 demo languages; RTL check for Arabic.
-
-Prompt
+Day 4
 ```
-Do phase 3 from docs/PLAN.md. Read the relevant guide in node_modules/next/dist/docs/ before writing
-Next.js code, because the installed version may differ from what you know. Implement the design in
-ARCHITECTURE.md §7: tokens, dark theme default at night, 56 px targets, AI markers, citation chips.
-Write Playwright tests for: ask with citation, ask not covered, report end to end, audit verify.
+Add infra/docker-compose.yml with mcp-sop and Thunderbolt (self-hosted). Preconfigure the
+connection with the token and a skill airside-rules. Write docs/DEMO_SCRIPT.md.
 ```
 
-## Phase 4 — regulation watch
+## Demo script (3 minutes)
 
-Prompt
-```
-Do phase 4 from docs/PLAN.md. Build mcp-regwatch with 10 fixture regulation changes in
-data/synthetic/regwatch, each with the expected affected clause. Show accuracy in make eval.
-Add the console page.
-```
-
-## Phase 5 — offline, polish, video
-
-Tasks
-- Ollama or llamafile profile in docker compose; one switch in Settings to "local only".
-- Thunderbolt in docker compose, preconfigured with the three MCP servers and the `sop-answer` skill.
-- `docs/DEMO_SCRIPT.md` and `docs/GOVERNANCE.md`.
-- Landing page (one screen): problem, 3 features, video, "built on open standards: MCP, works with Thunderbolt".
-
-Demo script outline (3 minutes)
-1. 0:00–0:20 Problem: procedures are long, reports are slow, patterns are invisible, data must stay home.
-2. 0:20–1:00 Ramp worker asks in Spanish about jet blast distance → answer with citation → asks about wifi → "not covered", logged as a gap.
-3. 1:00–1:50 Same worker reports a near miss by voice → draft with AI markers → edits one field → sends.
-4. 1:50–2:30 Supervisor in Thunderbolt: "What keeps happening at stands 50–55?" → counts, examples, linked SOP clauses.
-5. 2:30–2:50 Audit page: every AI action, model, sources, approver; chain verified. Switch to local-only model.
-6. 2:50–3:00 Scale: the same servers run in every A4I airport; phase 2 shares de-identified lessons across the network.
+1. 0:00–0:20 Problem: dozens of companies work airside under one set of airport rules; staff can't find answers fast, and the airport can't see where rules are unclear.
+2. 0:20–1:10 A fueller asks in Spanish about vehicle distance from aircraft → short answer, clause and revision → asks about wifi → "not covered", logged.
+3. 1:10–1:50 Safety office in Thunderbolt: "What did people ask about most this week?" → top clauses; "Which questions had no answer?" → gap list.
+4. 1:50–2:30 Audit: every answer with model, sources, time; chain and anchors verified. Switch to a local model, same answers.
+5. 2:30–3:00 Scale: same server in every A4I airport, EU rules shared, airport rules on top. Phase 2: incident intake and de-identified lessons across the network.
 
 ---
 
 ## Progress
 
-- 2026-11-26 Phase 0 done. Phase 1: gateway, verifier, coverage gate and eval in place; 36 tests green.
-  Eval (BM25 only): 42/45 = 93.3%, 12/12 refusals, 8 multilingual skipped. Not run here: real embeddings
-  and real model calls (no model downloads or API keys in that environment). Next: run `make eval` with
-  `CLEARWAY_EMBED_MODEL=intfloat/multilingual-e5-small`, then start phase 2.
+- 2026-11-26 Phase 0 and most of v1 phase 1 done (gateway, verifier, coverage gate, eval, CI).
+- 2026-11-27 v2 scope. Added bearer-token auth, `question_stats`, external audit anchors. 39 tests green.
+  Eval (synthetic corpus, BM25 only): 42/45 = 93.3%, 12/12 refusals. Next: day 0 blockers, then EASA corpus.

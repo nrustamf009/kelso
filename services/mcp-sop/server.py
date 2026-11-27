@@ -12,8 +12,11 @@ Rules enforced here, not left to the client:
 
 from __future__ import annotations
 
+import hmac
+import json
 import os
 import sqlite3
+from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -29,6 +32,7 @@ from retrieval import Index, load_embedder
 ROOT = Path(__file__).resolve().parents[2]
 DOCS_DIR = Path(os.getenv("SOP_DOCS_DIR", ROOT / "data" / "synthetic" / "sop"))
 ACTOR = os.getenv("SOP_ACTOR", "mcp-client")
+ANCHORS = os.getenv("CLEARWAY_AUDIT_ANCHORS", "clearway_audit_anchors.jsonl")
 READ_ONLY = ToolAnnotations(readOnlyHint=True, openWorldHint=False)  # tools only log, never change data
 
 ANSWER_RULES = """You answer questions about airport ground procedures (SOPs).
@@ -157,7 +161,33 @@ def report_gap(question: str, comment: str = "") -> dict:
 @mcp.tool(annotations=READ_ONLY, description="Check the audit log hash chain. Returns ok, number of events.")
 def verify_audit() -> dict:
     r = AUDIT.verify()
-    return {"ok": r.ok, "events": r.events, "first_bad_seq": r.first_bad_seq}
+    a = AUDIT.verify_anchors(ANCHORS)
+    return {"ok": r.ok and a["ok"], "events": r.events, "first_bad_seq": r.first_bad_seq,
+            "anchors": a["anchors"], "anchor_mismatch_seq": a["mismatch_seq"]}
+
+
+@mcp.tool(annotations=READ_ONLY, description=(
+    "What staff ask about: answered questions per procedure clause and the share of questions the "
+    "procedures could not answer. A leading safety indicator: many questions on one clause means the "
+    "clause is unclear or the topic is risky. Contains no question text and no personal data."))
+def question_stats(top: int = 10) -> dict:
+    with sqlite3.connect(AUDIT.path) as c:
+        rows = c.execute("SELECT status, sources FROM audit_event WHERE tool IN ('answer_question','search_sop')").fetchall()
+    per_clause: Counter = Counter()
+    answered = unanswered = 0
+    for status, sources in rows:
+        if status == "no_basis":
+            unanswered += 1
+            continue
+        answered += 1
+        cites = json.loads(sources or "[]")
+        if cites:
+            per_clause[cites[0]] += 1  # count the top clause once per question
+    total = answered + unanswered
+    AUDIT.record(tool="question_stats", status="ok", actor=ACTOR)
+    return {"questions": total, "answered": answered, "not_covered": unanswered,
+            "not_covered_rate": round(unanswered / total, 3) if total else 0.0,
+            "top_clauses": [{"citation": k, "questions": v} for k, v in per_clause.most_common(max(1, min(top, 50)))]}
 
 
 @mcp.prompt(description="Answering rules for cited SOP answers.")
@@ -172,11 +202,35 @@ def security() -> TransportSecuritySettings:
     return TransportSecuritySettings(enable_dns_rebinding_protection=False)
 
 
+class BearerAuth:
+    """Require 'Authorization: Bearer <SOP_TOKEN>' on every request when SOP_TOKEN is set.
+    Thunderbolt sends this from the connection's Credential field."""
+
+    def __init__(self, app, token: str):
+        self.app, self.token = app, token.encode()
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http":
+            auth = dict(scope.get("headers") or []).get(b"authorization", b"")
+            if not hmac.compare_digest(auth, b"Bearer " + self.token):
+                await send({"type": "http.response.start", "status": 401,
+                            "headers": [(b"content-type", b"application/json"), (b"www-authenticate", b"Bearer")]})
+                await send({"type": "http.response.body", "body": b'{"error":"unauthorized"}'})
+                return
+        await self.app(scope, receive, send)
+
+
+def app():
+    inner = mcp.streamable_http_app(stateless_http=True, transport_security=security())
+    token = os.getenv("SOP_TOKEN", "").strip()
+    return BearerAuth(inner, token) if token else inner
+
+
 if __name__ == "__main__":
-    import anyio
+    import uvicorn
 
     host, port = os.getenv("SOP_HOST", "127.0.0.1"), int(os.getenv("SOP_PORT", "8000"))
+    auth = "bearer token" if os.getenv("SOP_TOKEN") else "NO AUTH (set SOP_TOKEN)"
     print(f"mcp-sop: http://{host}:{port}/mcp | {len(INDEX.clauses)} clauses, {len(DOCS)} docs | "
-          f"retrieval={INDEX.mode} | model={GATEWAY.model}")
-    anyio.run(lambda: mcp.run_streamable_http_async(host=host, port=port, stateless_http=True,
-                                                     transport_security=security()))
+          f"retrieval={INDEX.mode} | model={GATEWAY.model} | {auth}")
+    uvicorn.run(app(), host=host, port=port, log_level="warning")
