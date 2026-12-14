@@ -1,0 +1,7 @@
+Good morning everyone. Please welcome our keynote speaker, Avery Lindqvist.
+Thank you. Today I want to talk about the PMBOK Guide and how hybrid teams deliver value.
+A good WBS is the backbone of every plan. Start small, and keep the critical path visible to everyone.
+Earned value tells you the truth about a project before the status report does.
+If you hold a PMP, every talk like this one earns you PDUs, so keep your certificate.
+Hi, I am Pat from Contoso. How do you run a RACI chart with volunteers who change every month?
+Great question. Review the RACI chart at every handover, and make one person accountable for each deliverable.

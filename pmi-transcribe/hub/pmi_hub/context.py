@@ -58,6 +58,11 @@ class Context:
                 s = self.settings
                 if s.llm_backend == "ollama":
                     self._llm = OllamaClient(s.ollama_url, s.ollama_model, s.ollama_num_ctx, s.llm_timeout_s)
+                elif s.llm_backend == "fake":
+                    from .llm.client import FakeLlm
+                    from .llm.demo import extractive_demo
+
+                    self._llm = FakeLlm(extractive_demo)
                 else:
                     self._llm = NoLlm()
             return self._llm

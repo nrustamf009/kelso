@@ -1,7 +1,6 @@
 import sqlite3
 
 import pytest
-
 from pmi_hub.config import Speaker, load_event
 from pmi_hub.db.engine import audit, verify_audit_chain
 from pmi_hub.hardware import Hardware, detect
