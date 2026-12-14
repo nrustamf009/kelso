@@ -67,15 +67,24 @@ class TranscriptIndex:
         return None
 
     def find_near(self, q: list[str]) -> tuple[float, int, int] | None:
+        """Best token window (length n-2..n+2) around the region found by a fast character alignment."""
         qs = " ".join(q)
         if not self.joined or len(qs) > len(self.joined):
             return None
         al = fuzz.partial_ratio_alignment(qs, self.joined)
-        if al is None:
+        if al is None or al.score < NEAR_MATCH_MIN - 10:
             return None
-        t0 = self.char_tok[min(al.dest_start, len(self.char_tok) - 1)]
-        t1 = self.char_tok[min(max(al.dest_end - 1, 0), len(self.char_tok) - 1)] + 1
-        return al.score, t0, t1
+        n = len(q)
+        center = self.char_tok[min(al.dest_start, len(self.char_tok) - 1)]
+        best: tuple[float, int, int] | None = None
+        for start in range(max(0, center - n), min(len(self.toks), center + n + 1)):
+            for length in range(max(1, n - 2), n + 3):
+                if start + length > len(self.toks):
+                    break
+                score = fuzz.ratio(qs, " ".join(self.toks[start:start + length]))
+                if best is None or score > best[0]:
+                    best = (score, start, start + length)
+        return best
 
 
 def _words_range(idx: TranscriptIndex, t0: int, t1: int) -> tuple[int, int]:

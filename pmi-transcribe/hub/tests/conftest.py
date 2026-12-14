@@ -40,7 +40,7 @@ def default_llm(user: str, schema: dict) -> dict:
                       "Collect PDUs.", "Review the RACI chart at handovers."],
         "quotes": [
             {"text": "A good WBS is the backbone of every plan.", "segment_id": 1},
-            {"text": "Earned value tells you the truth about a project", "segment_id": 1},
+            {"text": "Start small and keep the critical path visible to everybody.", "segment_id": 1},
             {"text": "Project managers are the heroes of every company.", "segment_id": 1},
             {"text": "How do you run a RACI chart with volunteers who change every month?", "segment_id": 2},
         ],
