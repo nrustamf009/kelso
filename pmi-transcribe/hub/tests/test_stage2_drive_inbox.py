@@ -2,11 +2,12 @@ import shutil
 from datetime import timedelta
 
 import pytest
+
 from pmi_hub.context import build_context, set_context
 from pmi_hub.db.engine import db_session, dispose_engines
 from pmi_hub.db.models import InboxFile, TalkSession, utcnow
 from pmi_hub.docs_render import DocContent, doc_title, render
-from pmi_hub.inbox.watcher import poll_once
+from pmi_hub.inbox.watcher import cache_path, poll_once
 from pmi_hub.jobs.retention import run_retention
 from pmi_hub.jobs.worker import drain
 from pmi_hub.llm.client import FakeLlm
@@ -33,10 +34,10 @@ def drop_in_inbox(ctx, room_name: str, name: str, data: bytes | None = None, wit
     parent = st._folder(("Inbox", room_name))
     fid = st.drive.add_file(parent, name, data if data is not None else TALK.read_bytes())
     if with_sidecars:  # fake ASR words for this upload (tests only; real ASR reads the audio)
-        side = ctx.settings.data_dir / "inbox_cache"
-        side.mkdir(parents=True, exist_ok=True)
+        local = cache_path(ctx, fid, name)
+        local.parent.mkdir(parents=True, exist_ok=True)
         for ext in (".asr.json", ".diar.json"):
-            shutil.copyfile(TALK.with_suffix(ext), side / f"{fid}-{name.rsplit('.', 1)[0]}{ext}")
+            shutil.copyfile(TALK.with_suffix(ext), local.with_suffix(ext))
     return fid
 
 
@@ -56,6 +57,7 @@ def test_inbox_file_becomes_review_doc_and_index_row(gctx):
     s = sessions(gctx)[0]
     assert s.display_status == "DRAFT_IN_DOCS", s.error
     assert s.title.startswith("Opening keynote") and s.source == "inbox"
+    assert "PMBOK" in (gctx.workspace(s.id) / "exports" / f"session-{s.id}.md").read_text()
 
     review = fake.children(fake.find_path("2027-03 DEMO Fall Summit", "Room A", "Review")["id"])
     assert len(review) == 1 and review[0]["mimeType"] == "application/vnd.google-apps.document"
@@ -170,12 +172,13 @@ def test_local_storage_inbox_flow(ctx):
     inbox = ctx.settings.data_dir / "drive" / "Inbox" / "Room A"
     inbox.mkdir(parents=True)
     shutil.copyfile(TALK, inbox / "2027-03-12_0904_keynote.m4a")
-    cache = ctx.settings.data_dir / "inbox_cache"
+    local = cache_path(ctx, "Inbox/Room A/2027-03-12_0904_keynote.m4a", "2027-03-12_0904_keynote.m4a")
     for ext in (".asr.json", ".diar.json"):
-        shutil.copyfile(TALK.with_suffix(ext), cache / f"Inbox_Room A_2027-03-12_0904_keynote{ext}")
+        shutil.copyfile(TALK.with_suffix(ext), local.with_suffix(ext))
     assert len(poll_once(ctx)) == 1
     drain(ctx)
     s = sessions(ctx)[0]
     assert s.display_status == "DRAFT_IN_DOCS"
+    assert "PMBOK" in (ctx.workspace(s.id) / "exports" / f"session-{s.id}.md").read_text()  # words really arrived
     assert (ctx.settings.data_dir / "drive" / "2027-03 DEMO Fall Summit" / "Index.csv").exists()
     assert not any(inbox.iterdir())

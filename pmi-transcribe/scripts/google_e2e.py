@@ -53,10 +53,12 @@ def main(argv: list[str] | None = None) -> int:
     upload = tmp / name
     shutil.copyfile(FIX, upload)
     ref = st.put_file(("Inbox", "Room A"), name, upload.read_bytes(), "audio/mp4")
-    cache = settings.data_dir / "inbox_cache"
-    cache.mkdir(parents=True, exist_ok=True)
+    from pmi_hub.inbox.watcher import cache_path
+
+    local = cache_path(ctx, ref.id, name)
+    local.parent.mkdir(parents=True, exist_ok=True)
     for ext in (".asr.json", ".diar.json"):
-        shutil.copyfile(FIX.with_suffix(ext), cache / f"{ref.id.replace('/', '_')}-{Path(name).stem}{ext}")
+        shutil.copyfile(FIX.with_suffix(ext), local.with_suffix(ext))
     print(f"1. uploaded to Inbox/Room A: {ref.url}")
 
     from pmi_hub.inbox.watcher import poll_once

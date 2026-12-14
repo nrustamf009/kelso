@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block main %}
+<div class="row between">
+  <h1>Rooms</h1>
+  <span class="muted small">Storage: {{ storage }} · live</span>
+</div>
+<div id="board" hx-ext="sse" sse-connect="/events/board" sse-swap="board">
+  {% include "_board_rooms.html" %}
+</div>
+{% endblock %}

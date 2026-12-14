@@ -30,7 +30,7 @@ e2e:
 	$(RUN) pytest -q -m e2e
 
 lint:
-	$(RUN) ruff check pmi_hub tests ../scripts
+	$(RUN) ruff check pmi_hub tests && $(RUN) ruff check ../scripts
 
 smoke:
 	bash scripts/smoke.sh

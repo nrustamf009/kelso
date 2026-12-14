@@ -1,0 +1,35 @@
+<div class="queue small muted">Queue: {% for lane in ['asr','llm','io'] %}{{ lane }} {{ queue.get(lane, 0) }}{% if not loop.last %} · {% endif %}{% endfor %}
+  {% if failed %} · <a class="bad" href="/sessions?status=FAILED">{{ failed|length }} failed</a>{% endif %}
+  {% if unscheduled %} · <a href="/sessions">{{ unscheduled|length }} unscheduled</a>{% endif %}
+</div>
+<div class="grid">
+{% for r in rooms %}
+  <article class="card room {% if r.recording %}rec{% endif %}">
+    <header class="row between">
+      <h2>{{ r.room.name }}</h2>
+      {% if r.recording %}<span class="pill rec">● REC</span>{% elif r.devices|selectattr('online')|list %}<span class="pill ok">online</span>{% else %}<span class="pill off">no device</span>{% endif %}
+    </header>
+    {% if r.current %}
+      <p><b>Now:</b> {{ r.current.title }}<br><span class="muted">{{ r.current.speakers|map(attribute='name')|join(', ') }} · {{ r.current.start.strftime('%H:%M') }}–{{ r.current.end.strftime('%H:%M') }}</span>
+      {% if not r.current.consent.recording %}<br><span class="warn">No recording consent</span>{% endif %}</p>
+    {% elif r.next %}
+      <p class="muted"><b>Next:</b> {{ r.next.title }} · {{ r.next.start.strftime('%a %H:%M') }}</p>
+    {% endif %}
+    <ul class="devices small">
+    {% for x in r.devices %}
+      <li>{{ x.d.name }}: {% if x.online %}<span class="ok">online</span>{% else %}<span class="muted">seen {{ x.d.last_seen_at|ago }}</span>{% endif %}
+        {% if x.online and x.d.is_recording %} · level {{ '%.0f'|format(x.d.last_level_db or -99) }} dB
+          <meter min="-60" max="0" low="-45" high="-6" optimum="-20" value="{{ x.d.last_level_db or -60 }}"></meter>{% endif %}
+        {% if x.d.queue_len %} · <span class="warn">{{ x.d.queue_len }} chunk(s) waiting</span>{% endif %}
+        {% if x.d.battery is not none %} · battery {{ (x.d.battery*100)|round|int }}%{% endif %}</li>
+    {% else %}<li class="muted">No paired device. Admin → Pair device.</li>{% endfor %}
+    </ul>
+    <p class="small muted">Last chunk: {{ r.last_chunk|ago }}</p>
+    <ul class="sessions small">
+    {% for s in r.sessions|reverse %}
+      <li><a href="/sessions/{{ s.id }}">{{ s.title|truncate(48) }}</a> <span class="status s-{{ s.status|lower }}">{{ s.display_status }}</span></li>
+    {% endfor %}
+    </ul>
+  </article>
+{% endfor %}
+</div>

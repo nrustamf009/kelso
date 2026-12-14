@@ -1,6 +1,7 @@
 import json
 
 import numpy as np
+
 from pmi_hub.cli import main
 from pmi_hub.config import Glossary
 from pmi_hub.pipeline import audio

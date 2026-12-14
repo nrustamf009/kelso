@@ -35,7 +35,8 @@ def _media_bytes(media: Any) -> bytes:
 
 
 class FakeDrive:
-    def __init__(self, state_path: Path | None = None, log_path: Path | None = None, shared_drive_id: str = "fake-drive"):
+    def __init__(self, state_path: Path | None = None, log_path: Path | None = None,
+                 shared_drive_id: str = "fake-drive"):
         self.state_path = state_path
         self.log_path = log_path
         self.shared_drive_id = shared_drive_id

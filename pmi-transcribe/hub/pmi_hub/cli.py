@@ -44,7 +44,8 @@ def cmd_doctor(args: argparse.Namespace) -> int:
             tags = httpx.get(f"{s.ollama_url}/api/tags", timeout=3).json().get("models", [])
             names = [t.get("name") for t in tags]
             have = s.ollama_model in names or f"{s.ollama_model}:latest" in names
-            print(f"Ollama: running; model {s.ollama_model}: {'OK' if have else 'MISSING -> ollama pull ' + s.ollama_model}")
+            state = "OK" if have else f"MISSING -> ollama pull {s.ollama_model}"
+            print(f"Ollama: running; model {s.ollama_model}: {state}")
         except Exception:  # noqa: BLE001
             print(f"Ollama: NOT reachable at {s.ollama_url} (install from ollama.com, then `ollama serve`)")
     else:

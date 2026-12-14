@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}PMI Transcribe hub{% endblock %}</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/htmx-2.0.11.min.js" defer></script>
+  <script src="/static/htmx-ext-sse-2.2.4.min.js" defer></script>
+  <script src="/static/app.js" defer></script>
+</head>
+<body hx-headers='{"X-CSRF-Token": "{{ csrf }}"}'>
+  <header class="top">
+    <a class="brand" href="/">PMI Transcribe</a>
+    <span class="muted">{{ event.name }}</span>
+    {% if user %}
+    <nav>
+      <a href="/">Board</a>
+      <a href="/sessions">Sessions</a>
+      {% if user.role == 'admin' %}<a href="/admin">Admin</a>{% endif %}
+      <form method="post" action="/logout" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="link" title="{{ user.email }}">Log out</button></form>
+    </nav>
+    {% endif %}
+  </header>
+  <main>{% block main %}{% endblock %}</main>
+</body>
+</html>

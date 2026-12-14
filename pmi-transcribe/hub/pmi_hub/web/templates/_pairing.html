@@ -1,0 +1,6 @@
+<div class="pairing">
+  <h3>Pair a device for {{ room.name }}</h3>
+  <div class="qr">{{ qr|safe }}</div>
+  <p>Code: <code class="big">{{ code[:4] }}-{{ code[4:] }}</code> · valid 10 minutes, one device.</p>
+  <p class="small">Android app: tap <b>Pair</b> and scan. Laptop: open <a href="{{ link }}" target="_blank" rel="noopener">{{ link }}</a></p>
+</div>

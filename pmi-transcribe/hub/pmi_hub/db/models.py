@@ -15,6 +15,11 @@ def utcnow() -> datetime:
     return datetime.now(UTC)
 
 
+def aware(dt: datetime) -> datetime:
+    """SQLite may hand back naive datetimes; ours are always UTC."""
+    return dt if dt.tzinfo else dt.replace(tzinfo=UTC)
+
+
 class Status(StrEnum):
     RECORDING = "RECORDING"
     UPLOADED = "UPLOADED"

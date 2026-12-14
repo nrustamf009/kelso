@@ -82,6 +82,9 @@ def step_transcribe(ctx: Context, s: TalkSession) -> str | None:
     wav = Path(s.audio_path or ws / "audio16k.wav")
     tr = ctx.asr().transcribe_file(wav, language=ctx.settings.asr_language, initial_prompt=prompt)
     tr.save(ws / "asr.json")
+    if not tr.words:
+        log.warning("session %s: no speech recognized", s.id)
+        audit("system", "asr.empty", session_id=s.id, details={"duration": tr.duration}, engine=ctx.db)
     log.info("session %s transcribed: %d words, rtf=%s", s.id, len(tr.words), tr.asr.get("rtf"))
     return "diarize"
 

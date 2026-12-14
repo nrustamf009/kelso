@@ -11,7 +11,9 @@ consent (Private only, no AI) until an admin assigns them.
 from __future__ import annotations
 
 import logging
+import re
 from datetime import timedelta
+from pathlib import Path
 
 from sqlmodel import select
 
@@ -23,6 +25,12 @@ from ..sessions import attach_source, create_session, time_from_filename
 
 log = logging.getLogger(__name__)
 AUDIO_EXT = {".m4a", ".mp3", ".wav", ".aac", ".ogg", ".opus", ".webm", ".flac", ".mp4", ".mov", ".3gp", ".amr", ".wma"}
+
+
+def cache_path(ctx: Context, item_id: str, name: str) -> Path:
+    """Where a downloaded Inbox file is kept until it is attached to its session."""
+    safe = re.sub(r"[^A-Za-z0-9]+", "_", item_id).strip("_")[-80:]
+    return ctx.settings.data_dir / "inbox_cache" / f"{safe}{Path(name).suffix.lower()}"
 
 
 def _known(ctx: Context, *, storage_id: str = "", md5: str = "", sha256: str = "") -> InboxFile | None:
@@ -59,7 +67,7 @@ def poll_once(ctx: Context) -> list[int]:
                 audit("inbox", "inbox.duplicate", session_id=prior.session_id, object_type="drive_file",
                       object_id=item.id, engine=ctx.db)
                 continue
-            local = cache / f"{item.id.replace('/', '_')}-{item.name}"
+            local = cache_path(ctx, item.id, item.name)
             storage.download(item.id, local)
             digest = sha256_file(local)
             prior = _known(ctx, sha256=digest)

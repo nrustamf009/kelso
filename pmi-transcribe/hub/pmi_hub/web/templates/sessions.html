@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>Sessions</h1>
+<form class="row" method="get">
+  <select name="room"><option value="">All rooms</option>{% for r in event.rooms %}<option value="{{ r.id }}" {% if r.id==room %}selected{% endif %}>{{ r.name }}</option>{% endfor %}</select>
+  <select name="status"><option value="">Any status</option>{% for st in statuses %}<option {% if st==status %}selected{% endif %}>{{ st }}</option>{% endfor %}</select>
+  <button>Filter</button>
+</form>
+<table class="list">
+  <thead><tr><th>#</th><th>Room</th><th>Start</th><th>Title</th><th>Status</th><th>Docs</th></tr></thead>
+  <tbody>
+  {% for s in sessions %}
+  <tr><td>{{ s.id }}</td><td>{{ s.room_id }}</td><td>{{ (s.scheduled_start or s.created_at)|local }}</td>
+    <td><a href="/sessions/{{ s.id }}">{{ s.title }}</a>{% if not s.schedule_key %} <span class="warn small">unscheduled</span>{% endif %}</td>
+    <td><span class="status s-{{ s.status|lower }}">{{ s.display_status }}</span></td>
+    <td class="small">{% if s.approved_url %}<a href="{{ s.approved_url }}" target="_blank" rel="noopener">Approved</a>{% elif s.review_url %}<a href="{{ s.review_url }}" target="_blank" rel="noopener">Review</a>{% endif %}
+      {% if s.private_url %}<a href="{{ s.private_url }}" target="_blank" rel="noopener">Private</a>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="6" class="muted">No sessions yet.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Log in · PMI Transcribe{% endblock %}
+{% block main %}
+<section class="card narrow">
+  <h1>Log in</h1>
+  {% if error %}<p class="alert">{{ error }}</p>{% endif %}
+  {% if client_id %}
+    <script src="https://accounts.google.com/gsi/client" async></script>
+    <div id="g_id_onload" data-client_id="{{ client_id }}" data-login_uri="{{ base_url }}/auth/google" data-ux_mode="redirect"
+         data-auto_prompt="false"></div>
+    <div class="g_id_signin" data-type="standard" data-text="signin_with" data-shape="rectangular"></div>
+    <p class="muted">Only people on the hub's allowlist can log in.</p>
+  {% else %}
+    <p class="muted">Google Sign-In is not configured yet (see scripts/setup_google.md, part C).</p>
+  {% endif %}
+  {% if password_enabled %}
+  <details {% if not client_id %}open{% endif %}>
+    <summary>Local admin password</summary>
+    <form method="post" action="/auth/password">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label>Password <input type="password" name="password" autocomplete="current-password" required></label>
+      <button>Log in</button>
+    </form>
+  </details>
+  {% endif %}
+  <p class="muted small">Recording a room? Open the <a href="/recorder">web recorder</a> or the Recorder app and scan the room's QR code.</p>
+</section>
+{% endblock %}

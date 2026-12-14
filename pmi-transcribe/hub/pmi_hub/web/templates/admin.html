@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Admin · PMI Transcribe{% endblock %}
+{% block main %}
+<h1>Admin</h1>
+<section class="card">
+  <h2>Hub</h2>
+  <p class="small">{{ hw.summary() }}<br>Storage: <b>{{ settings.storage_backend }}</b> · ASR: {{ settings.asr_engine }} / {{ settings.asr_model }} ·
+    Diarization: {{ settings.diarization }} · LLM: {{ settings.llm_backend }} {{ settings.ollama_model if settings.llm_backend == 'ollama' else '' }} ·
+    Paid fallback: {{ 'ON' if settings.paid_fallback_enabled else 'off' }} · Audio kept {{ settings.audio_retention_days }} days</p>
+  <form method="post" action="/admin/reload" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="secondary">Reload config (schedule, glossary)</button></form>
+</section>
+
+<section class="card" id="devices">
+  <h2>Rooms and devices</h2>
+  {% for r in event.rooms %}
+  <div class="room-admin">
+    <h3>{{ r.name }}</h3>
+    <ul class="small">{% for d in devices.get(r.id, []) %}
+      <li>#{{ d.id }} {{ d.name }} · paired {{ d.created_at|local('%m-%d %H:%M') }} · seen {{ d.last_seen_at|ago }}
+        <form method="post" action="/admin/devices/{{ d.id }}/revoke" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}">
+          <button class="link bad" data-confirm="Revoke this device? It will stop uploading immediately.">revoke</button></form></li>
+    {% else %}<li class="muted">No devices.</li>{% endfor %}</ul>
+    <button hx-post="/admin/pair" hx-vals='{"room": "{{ r.id }}"}' hx-target="#pair-{{ r.id }}">Pair a device</button>
+    <div id="pair-{{ r.id }}"></div>
+  </div>
+  {% endfor %}
+</section>
+
+<section class="card">
+  <h2>Schedule and consent <span class="small muted">(edit config/schedule.csv, then reload)</span></h2>
+  <table class="list small"><thead><tr><th>Room</th><th>Start</th><th>Title</th><th>Speakers</th><th>Rec</th><th>AI</th><th>Quotes</th><th>Full</th></tr></thead>
+  <tbody>{% for e in event.schedule %}<tr><td>{{ e.room }}</td><td>{{ e.start.strftime('%a %H:%M') }}</td><td>{{ e.title }}</td><td>{{ e.speakers|map(attribute='name')|join(', ') }}</td>
+    {% for v in [e.consent.recording, e.consent.ai_processing, e.consent.publish_quotes, e.consent.publish_full] %}<td>{{ '✔' if v else '—' }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+</section>
+
+<section class="card">
+  <h2>People</h2>
+  <p class="small">Admins: {{ settings.admins|join(', ') or '—' }}<br>Editors: {{ settings.editors|join(', ') or '—' }}<br>
+  <span class="muted">Change HUB_ADMIN_EMAILS / HUB_EDITOR_EMAILS in .env and restart the hub.</span></p>
+</section>
+
+<section class="card small">
+  <h2>Audit log <span class="{{ 'ok' if chain_ok else 'bad' }}">{{ 'hash chain OK' if chain_ok else 'HASH CHAIN BROKEN' }}</span></h2>
+  <table class="list"><tbody>{% for e in log %}<tr><td>{{ e.ts|local('%m-%d %H:%M:%S') }}</td><td>{{ e.actor }}</td><td>{{ e.action }}</td>
+    <td>{% if e.session_id %}<a href="/sessions/{{ e.session_id }}">#{{ e.session_id }}</a>{% endif %}</td><td>{{ e.object_type }} {{ e.object_id }}</td></tr>{% endfor %}</tbody></table>
+</section>
+{% endblock %}

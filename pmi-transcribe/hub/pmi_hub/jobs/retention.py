@@ -62,6 +62,6 @@ def run_retention(ctx: Context, *, dry_run: bool = False, now: datetime | None =
         except Exception:  # noqa: BLE001 - storage offline: try again tomorrow
             log.exception("could not purge Inbox/_processed")
         if n:
-            audit("system", "retention.audio_deleted", details={"sessions": n, "days": ctx.settings.audio_retention_days},
-                  engine=ctx.db)
+            audit("system", "retention.audio_deleted",
+                  details={"sessions": n, "days": ctx.settings.audio_retention_days}, engine=ctx.db)
     return n

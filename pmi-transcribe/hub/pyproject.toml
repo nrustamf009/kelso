@@ -49,7 +49,7 @@ markers = [
 filterwarnings = ["ignore::DeprecationWarning"]
 
 [tool.ruff]
-line-length = 110
+line-length = 120
 target-version = "py312"
 
 [tool.ruff.lint]
@@ -60,5 +60,5 @@ ignore = ["S101", "S603", "S607", "B008", "S311"]
 known-first-party = ["pmi_hub"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S", "B"]
+"tests/**" = ["S", "B", "E501"]
 "../scripts/**" = ["E402"]

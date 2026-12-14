@@ -2,6 +2,8 @@ import json
 
 import httpx
 import pytest
+from sqlmodel import select
+
 from pmi_hub.cli import main
 from pmi_hub.db.engine import db_session
 from pmi_hub.db.models import AuditLog, Quote
@@ -15,7 +17,6 @@ from pmi_hub.pipeline.steps import publish_approved
 from pmi_hub.pipeline.transcript import Transcript, Word
 from pmi_hub.sessions import get_session
 from pmi_hub.verify.quotes import TranscriptIndex, check_quote, is_publishable, tokens, verify_quotes
-from sqlmodel import select
 
 from .conftest import default_llm
 
