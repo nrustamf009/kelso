@@ -2,7 +2,7 @@
 #   make setup        install everything (LITE=1 skips pyannote/torch)
 #   make dev          start the hub on http://<hub>:8000 (web + workers + Inbox watcher)
 #   make test         unit + integration tests (no models, no network)
-#   make e2e          browser test of the web recorder (needs Node + Playwright)
+#   make e2e          browser test of the web recorder + Android app uploader vs a real hub (needs Node)
 #   make smoke        end-to-end run on the bundled fixture
 #   make bench FILES="a.m4a b.m4a"   ASR speed (RTF) and WER on your own recordings
 
@@ -30,7 +30,7 @@ e2e:
 	$(RUN) pytest -q -m e2e
 
 lint:
-	$(RUN) ruff check pmi_hub tests && $(RUN) ruff check ../scripts
+	$(RUN) ruff check pmi_hub tests && $(UV) run ruff check ../scripts
 
 smoke:
 	bash scripts/smoke.sh
@@ -61,10 +61,10 @@ retention:
 	$(RUN) pmi-transcribe retention
 
 recorder-install:
-	cd recorder && npm install
+	cd recorder && npm ci
 
 recorder-test:
-	cd recorder && npm test && npx tsc --noEmit
+	cd recorder && npm test && npm run -s typecheck
 
 recorder-android:
 	cd recorder && npx expo prebuild --platform android && cd android && ./gradlew assembleRelease

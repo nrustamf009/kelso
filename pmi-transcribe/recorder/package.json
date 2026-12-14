@@ -1,0 +1,37 @@
+{
+  "name": "pmi-recorder",
+  "version": "0.1.0",
+  "main": "index.ts",
+  "dependencies": {
+    "expo": "~58.1.3",
+    "expo-audio": "~58.0.12",
+    "expo-battery": "~58.0.4",
+    "expo-build-properties": "~58.0.12",
+    "expo-camera": "~58.0.15",
+    "expo-crypto": "~58.0.9",
+    "expo-file-system": "~58.0.18",
+    "expo-keep-awake": "~58.0.4",
+    "expo-secure-store": "~58.0.4",
+    "expo-sqlite": "~58.0.19",
+    "expo-status-bar": "~58.0.6",
+    "react": "19.3.0",
+    "react-native": "0.88.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/react": "~19.3.0",
+    "typescript": "~6.0.3"
+  },
+  "scripts": {
+    "start": "expo start",
+    "android": "expo run:android",
+    "apk": "cd android && ./gradlew assembleRelease",
+    "prebuild": "expo prebuild --platform android",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
+    "test": "node --test \"test/*.test.ts\""
+  },
+  "private": true,
+  "engines": {
+    "node": ">=22.18"
+  }
+}
