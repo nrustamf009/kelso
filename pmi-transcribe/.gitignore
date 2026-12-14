@@ -8,6 +8,7 @@ client_secret*.json
 google_token.json
 *.pem
 *.key
+secrets/
 
 # Runtime data (audio, transcripts, database)
 data/

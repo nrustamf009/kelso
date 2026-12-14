@@ -169,6 +169,18 @@ class GoogleDriveStorage(StorageBackend):
     def mark_processed(self, file_id):
         self.move(file_id, (INBOX, PROCESSED))
 
+    def purge_processed(self, before):
+        parent = self._folder((INBOX, PROCESSED))
+        res = self.drive.files().list(q=f"'{parent}' in parents and trashed = false",
+                                      fields="files(id,createdTime)", pageSize=1000, **self._list_kwargs()).execute()
+        n = 0
+        for f in res.get("files", []):
+            created = f.get("createdTime")
+            if created and datetime.fromisoformat(created.replace("Z", "+00:00")) < before:
+                self.delete(f["id"])
+                n += 1
+        return n
+
     def _index_id(self, event_folder: str) -> str:
         if self.index_sheet_id:
             return self.index_sheet_id

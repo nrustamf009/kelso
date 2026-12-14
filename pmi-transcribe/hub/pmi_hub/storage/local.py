@@ -87,6 +87,14 @@ class LocalStorage(StorageBackend):
         dst = self._dir((INBOX, PROCESSED)) / f"{datetime.now(UTC):%Y%m%d-%H%M%S}-{src.name}"
         shutil.move(src, dst)
 
+    def purge_processed(self, before):
+        n = 0
+        for p in self._dir((INBOX, PROCESSED)).glob("*"):
+            if datetime.fromtimestamp(p.stat().st_mtime, UTC) < before:
+                p.unlink(missing_ok=True)
+                n += 1
+        return n
+
     def upsert_index(self, event_folder, row: dict[str, Any]):
         path = self._dir((event_folder,)) / "Index.csv"
         rows: list[dict[str, str]] = []

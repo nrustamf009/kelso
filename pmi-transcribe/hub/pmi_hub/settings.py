@@ -7,7 +7,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -83,6 +83,15 @@ class Settings(BaseSettings):
     audio_retention_days: int = Field(default=60, alias="AUDIO_RETENTION_DAYS")
     max_chunk_bytes: int = Field(default=25 * 1024 * 1024, alias="MAX_CHUNK_BYTES")
     job_max_attempts: int = Field(default=3, alias="JOB_MAX_ATTEMPTS")
+
+    @field_validator("data_dir", "config_dir", "tls_cert", "tls_key", "google_service_account_file",
+                     "google_oauth_client_file", "google_oauth_token_file", mode="after")
+    @classmethod
+    def _relative_to_project(cls, v: Path | None) -> Path | None:
+        """Relative paths in .env (e.g. secrets/service-account.json) are relative to the project root."""
+        if v is None or str(v) in ("", "."):  # empty value in .env
+            return None
+        return v if v.is_absolute() else PROJECT_ROOT / v
 
     @property
     def db_path(self) -> Path:

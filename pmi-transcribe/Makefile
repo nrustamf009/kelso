@@ -11,7 +11,7 @@ UV ?= uv
 HUB := hub
 RUN := cd $(HUB) && $(UV) run
 
-.PHONY: setup dev test e2e lint smoke bench doctor run pair fixtures google-login retention recorder-install recorder-test recorder-android
+.PHONY: setup dev test e2e lint smoke bench doctor run pair fixtures google-login google-e2e retention recorder-install recorder-test recorder-android
 
 setup:
 	@command -v ffmpeg >/dev/null || { echo "ffmpeg missing: macOS 'brew install ffmpeg', Ubuntu 'sudo apt install ffmpeg'"; exit 1; }
@@ -52,6 +52,10 @@ fixtures:
 
 google-login:
 	$(RUN) pmi-transcribe google-login
+
+# DRY=1 uses an in-memory Drive (no Google access needed)
+google-e2e:
+	$(RUN) python ../scripts/google_e2e.py $(if $(DRY),--dry-run,--cleanup)
 
 retention:
 	$(RUN) pmi-transcribe retention

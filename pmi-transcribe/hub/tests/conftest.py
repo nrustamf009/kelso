@@ -39,12 +39,12 @@ def default_llm(user: str, schema: dict) -> dict:
         "takeaways": ["Keep the WBS small.", "Watch the critical path.", "Use earned value.",
                       "Collect PDUs.", "Review the RACI chart at handovers."],
         "quotes": [
-            {"text": "A good WBS is the backbone of every plan.", "segment_id": 2},
-            {"text": "Earned value tells you the truth about a project", "segment_id": 3},
-            {"text": "Project managers are the heroes of every company.", "segment_id": 3},
-            {"text": "How do you run a RACI chart with volunteers who change every month?", "segment_id": 5},
+            {"text": "A good WBS is the backbone of every plan.", "segment_id": 1},
+            {"text": "Earned value tells you the truth about a project", "segment_id": 1},
+            {"text": "Project managers are the heroes of every company.", "segment_id": 1},
+            {"text": "How do you run a RACI chart with volunteers who change every month?", "segment_id": 2},
         ],
-        "audience_questions": [{"segment_id": 5, "paraphrase": "How to keep a RACI chart current when volunteers rotate."}],
+        "audience_questions": [{"segment_id": 2, "paraphrase": "How to keep a RACI chart current when volunteers rotate."}],
     }
     if "reduce" in user or "notes taken from all parts" in user:
         return {"summary": out["summary"], "takeaways": out["takeaways"]}

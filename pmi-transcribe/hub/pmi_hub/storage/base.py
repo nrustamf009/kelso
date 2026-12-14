@@ -69,6 +69,10 @@ class StorageBackend(ABC):
     @abstractmethod
     def upsert_index(self, event_folder: str, row: dict[str, Any]) -> None: ...
 
+    @abstractmethod
+    def purge_processed(self, before: datetime) -> int:
+        """Delete files in Inbox/_processed older than `before` (retention). Returns count."""
+
     def ensure_inbox_folders(self, room_names: list[str]) -> None:
         """Create Inbox/<Room> folders so volunteers see where to drop files."""
         for name in room_names:
