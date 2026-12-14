@@ -48,3 +48,4 @@ meter { width:80px; vertical-align:middle; }
 .rec-ui { max-width:560px; margin:0 auto; } .rec-ui .big-btn { font-size:1.3rem; padding:.8rem 1.6rem; }
 .rec-ui .level { height:14px; background:#eef1f4; border-radius:7px; overflow:hidden; } .rec-ui .level > div { height:100%; background:var(--ok); width:0; transition:width .1s; }
 .rec-ui .recording { color:var(--rec); font-weight:700; }
+.rec-ui select { width:100%; max-width:100%; } .rec-ui label { display:block; }

@@ -137,6 +137,7 @@ def device_me(dev: Device = Depends(current_device)):
             "consent_recording": e.consent.recording,
         })
     return {"device_id": dev.id, "room_id": room.id, "room_name": room.name, "event": ctx.event.name,
+            "timezone": str(ctx.event.tz),
             "no_recording_consent": ctx.event.no_recording_consent,
             "current_key": current.key if current else None, "schedule": entries}
 
