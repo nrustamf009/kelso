@@ -1,0 +1,103 @@
+# Decisions and deviations from the spec
+
+Newest first within each section. "SPEC" = `docs/SPEC.md`. Anything marked **owner** needs the chapter's confirmation.
+
+## 1. Defaults chosen without the owner (the 5 open questions) — **owner: confirm or change**
+
+| Question | Default | Where it lives | To change |
+|---|---|---|---|
+| Hub hardware | Mac Apple Silicon, 32 GB; autodetected (`hardware.py`) → MLX Whisper on Mac, faster-whisper on CUDA/CPU; Ollama model by RAM | `ASR_ENGINE=auto`, `OLLAMA_MODEL` | `.env` |
+| Google account | Google Workspace for Nonprofits + **Shared Drive** + service account. OAuth with a normal account is the fallback (`GOOGLE_AUTH_MODE=oauth`) | `scripts/setup_google.md` | `.env` |
+| Recording devices | Android app + laptops (web recorder) + Drive `Inbox/<Room>` for anything else; no iPhone app | `recorder/`, `/recorder` | — |
+| Remote rooms / network | Tailscale-ready (`tailscale serve` for HTTPS); plain LAN also works for the Android app | RUNBOOK A7 | — |
+| WordPress | Not integrated: Google Docs only. Approved docs can be pasted into WordPress by hand | — | new stage |
+
+## 2. Architecture
+
+- **Package name `pmi_hub`** instead of SPEC's `app/`: avoids a clash with the many `app` modules in dependencies and
+  with `app()` (the FastAPI factory). Layout otherwise follows SPEC §8.
+- **Workers are threads inside the web process** (one per lane: io, asr, llm; plus Inbox watcher and daily retention).
+  One `make dev` runs everything; jobs survive restarts (`recover_stale`). SQLite in WAL mode.
+- **VAD:** Silero VAD v6 via the ONNX copy bundled with faster-whisper (`faster_whisper.vad`) — no torch needed for VAD.
+  VAD cuts silence before Whisper and timestamps are mapped back to the original timeline.
+- **Repetition loops** (a known Whisper failure on silence/music) are dropped after ASR (`drop_repetition_loops`).
+- **Inbox watcher polls `files.list`** on the `Inbox/<Room>` folders every 45 s instead of the Drive Changes API. Same
+  latency for our use, no page-token state to lose, works with service accounts on Shared Drives. Dedup by md5/sha256.
+- **Drive scope:** full `drive` + `spreadsheets`. `drive.file` cannot see files that people drop into the Inbox by hand.
+  The service account only has access to the chapter's Shared Drive, which limits the blast radius.
+- **Google Docs are created by uploading HTML** with `mimeType=application/vnd.google-apps.document` (one call, keeps
+  headings/links) instead of batchUpdate requests. The Index is a Google Sheet (`Index.csv` in local mode).
+- **Opus archive goes to Drive `Private`** (SPEC §3: ~14 MB/h fits the free 15 GB) so audio survives the 60-day
+  retention on the hub. Sessions without recording consent (`ARCHIVED_ONLY`) keep their archive on the hub only and
+  lose it after 60 days. **owner:** confirm this reading of "archive only".
+- **Audit log:** append-only by SQLite triggers (UPDATE/DELETE abort) **plus** a SHA-256 hash chain
+  (`pmi-transcribe audit-verify`), so tampering with the file itself is detectable.
+- **Auth:** Google Sign-In (Google Identity Services, redirect mode) with email allowlists for admin/editor; a break-glass
+  local admin password (`HUB_ADMIN_PASSWORD`, optional). Devices get per-room write-only bearer tokens (sha256-hashed in
+  the DB), pairing codes are single-use and expire after 10 minutes.
+- **Paid fallback:** the flag `PAID_FALLBACK_ENABLED` exists and defaults to `false`; **no paid provider is implemented**.
+  Adding one requires the owner's consent (hard rule 1) and must not receive audio without consent_ai_processing.
+
+## 3. Quotes, LLM and consent
+
+- Quote check: NFKC + lower-case + punctuation-insensitive tokens; **exact contiguous match → verified**; a close
+  match (≥95% token similarity, ±2 words) → `needs_review`, never auto-published; audience or cross-speaker quotes are
+  rejected. The published text and timestamps are always taken from the transcript words, not from the model.
+- LLM: Ollama `/api/chat` with `format=<JSON schema>`, `think:false` (retried without it if the model rejects it),
+  `num_ctx` 32768, temperature 0.2; transcript fenced with a random delimiter, forged delimiters neutralized; strict
+  Pydantic validation (`extra=forbid`) → one retry with the error → `FAILED_SUMMARIZE`. ≤75 min in one pass, longer in
+  15-minute blocks then reduce.
+- **Model tags not verified here** (no network to ollama.com in the build environment): defaults are `qwen3:14b`
+  (32 GB), `qwen3:8b` (16 GB), `qwen3:30b` (48 GB+). SPEC also mentions "Gemma 4 26B MoE": its Ollama tag was not
+  known at build time — check `ollama.com/library` and put the tag in `OLLAMA_MODEL`. Decide in the pilot.
+- Consent semantics in code: no recording consent → Opus archive only, status `ARCHIVED_ONLY` (or recording blocked if
+  `event.yaml: no_recording_consent: block`); no AI consent → ASR only, `llm.skipped` in the audit log; no publish
+  consent → Private only and Approve is refused. **Unscheduled recordings get all consents = no** until an admin
+  assigns them to a talk (consent changes need a note and are audited).
+- Audience remarks in publishable docs: paraphrase written by the editor (the LLM suggests one); without it the doc says
+  "[Audience question — paraphrase pending editor review]" with no text. Private doc keeps the verbatim text.
+- Voice embeddings: pyannote's output (including embeddings) is discarded right after reading the speaker turns;
+  nothing but turns is written to disk. Speaker names come from the schedule + the editor, never from voiceprints.
+
+## 4. Recorders
+
+- **Web recorder (laptops):** MediaRecorder time-slices (15 s, webm/opus 64 kbit/s), each slice stored in IndexedDB
+  before upload, SHA-256 per chunk, resumes after reload; hub byte-concatenates the stream (`kind=stream`).
+- **Browser microphone and Google Sign-In need HTTPS** on anything but localhost. Two options:
+  1. **`tailscale serve --bg 8000`** (recommended, free): real certificate, works for remote rooms too; every recording
+     laptop installs Tailscale.
+  2. A certificate for the LAN name (`HUB_TLS_CERT/KEY`, e.g. from `mkcert`, installed on each laptop) or the Chrome flag
+     "Insecure origins treated as secure" for `http://<hub-ip>:8000` (per laptop, fragile).
+- **Android app — one continuous AAC-ADTS file, chunked by byte ranges** (not stop/start every 60 s). Found in the
+  expo-audio 58 sources: (a) JS timers stop when the screen is off (React Native pauses them), so a JS-driven 60 s
+  rotation would not run in the background; (b) expo-audio stops its foreground service whenever the only recorder
+  stops, and Android 12+ does not allow restarting a microphone service from the background. Rotation would therefore
+  break as soon as the phone is locked, and each restart leaves a gap. Options considered:
+  1. **Chosen:** one MediaRecorder per talk writing ADTS (a self-delimiting, streamable AAC format); the uploader sends
+     fixed 480 kB ranges (~60 s) with SHA-256; the hub joins them byte-for-byte. Gapless, crash-safe (the file is the
+     queue), no native code. Background ticks come from a second lightweight 16 kHz capture (`AudioStream`, also the
+     level meter); if a phone refuses two captures, uploads continue whenever the app is in the foreground.
+  2. A custom Expo native module using Android `MediaRecorder.setNextOutputFile` (gapless rotation into separate .m4a
+     files). More moving parts, needs Kotlin maintenance; keep in reserve if option 1 fails the 6-hour device test.
+- **USB input:** expo-audio's input list only shows built-in, wired-headset and Bluetooth mics, not USB devices.
+  Android routes recording to a plugged-in USB audio interface automatically on most phones; the level meter is the
+  check. If a phone doesn't, use a USB-C audio interface that presents as a headset, or option 2 above.
+- **Cleartext HTTP is allowed in the Android app** (`usesCleartextTraffic`) so it works with `http://<hub-ip>:8000` on a
+  venue LAN. The token is write-only for one room; HTTPS via Tailscale is still recommended.
+- **No iPhone app** in v1: iOS background recording works with expo-audio, but installing needs a $99/year Apple
+  developer account or 7-day free signing (SPEC §4). iPhone users use the Drive Inbox.
+- The Android app is built locally (`expo prebuild` + Gradle, free). Not tested on a physical phone in this environment
+  (no Android SDK/device here): the TypeScript compiles, the Android bundle builds, `expo prebuild` produces the
+  expected manifest (RECORD_AUDIO, FOREGROUND_SERVICE_MICROPHONE, microphone foreground service), and the app's upload
+  core is tested against a real hub with a real ADTS file. **The 6-hour device test is in PILOT_PLAN.**
+
+## 5. Environment notes (build session)
+
+- The requested new repository `pmi-transcribe` could not be created from the build session (GitHub API 403 for the
+  integration). The project lives in the `pmi-transcribe/` folder of the working repository on branch
+  `claude/optimistic-hopper-aiezku`, self-contained, and can be moved with history:
+  `git subtree split --prefix=pmi-transcribe -b pmi-only && git push <new-repo-url> pmi-only:main`.
+- Hugging Face and ollama.com were not reachable from the build session, so **real Whisper/pyannote/Ollama were not run
+  here**. Tests use a fake ASR (sidecar words), a fake diarizer and a fake LLM; `make bench` and `make doctor` on the hub
+  are the first real runs (`pytest -m real_asr` exists for that).
+- Times: schedule times are local to `event.yaml: timezone` (America/Vancouver); stored as UTC; shown in event time.

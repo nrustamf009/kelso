@@ -1,14 +1,50 @@
 # PMI Transcribe
 
-Record talks and meetings in several rooms at once, transcribe them **locally** on one hub computer,
-and publish reviewed summaries, verified quotes and transcripts to the chapter's Google Drive.
-$0 for software and APIs: Whisper, pyannote and Ollama run on the hub; audio never leaves it for processing.
+Record talks and meetings in several rooms at once, transcribe them **locally** on one hub computer, and publish
+reviewed summaries, verified quotes and transcripts to the chapter's Google Drive.
+
+- **$0** for software and APIs: Whisper (large-v3-turbo), pyannote community-1 and Ollama run on the hub.
+- **Audio never goes to a third-party API.** Room devices only hold a write-only token for their room.
+- **Quotes are checked by code**, word-for-word against the transcript; AI output stays a draft until an editor approves.
+- **Consent drives the pipeline**: no AI consent → no LLM; no publishing consent → Private only.
 
 ```
-make setup     # once
-make dev       # hub on http://<hub>:8000
-make test
+room phone / laptop ──chunks──▶ hub (FastAPI + SQLite queue)
+Drive Inbox/<Room> ──files──▶   normalize → Whisper → pyannote → merge → Ollama summary → quote check
+                                   └──▶ Google Docs: Private / Review → editor Approves → Approved  (+ Index sheet)
 ```
 
-- Volunteer guide (one page): [docs/RUNBOOK.md](docs/RUNBOOK.md)
-- Spec: [docs/SPEC.md](docs/SPEC.md) · Decisions: [docs/DECISIONS.md](docs/DECISIONS.md)
+## Quick start
+
+```bash
+make setup        # once: Python deps (uv), .env from .env.example, `doctor` report
+make smoke        # whole pipeline on the bundled synthetic talk (fake ASR/LLM, dry-run Drive)
+make dev          # hub on http://localhost:8000 (board, sessions, editor, admin, web recorder)
+make test         # 56 tests, no models or network needed
+make e2e          # browser recorder + Android uploader against a real hub (needs Node 22.18+, Playwright)
+make recorder-test  # Android app: unit tests + typecheck
+```
+
+Real ASR/LLM need the steps in [docs/RUNBOOK.md](docs/RUNBOOK.md) section A (Ollama model, Hugging Face token for
+pyannote, Google Drive). Then `make doctor` and `make bench FILES="talk1.m4a talk2.m4a"`.
+
+## What's where
+
+| Path | What |
+|---|---|
+| `hub/pmi_hub/` | The hub: `pipeline/` (audio, VAD, ASR, diarization, merge, glossary, exports), `llm/`, `verify/` (quote checker), `storage/` (local, Google Drive, dry-run), `jobs/` (queue, workers, retention), `inbox/`, `api/` + `web/` (FastAPI, Jinja, HTMX) |
+| `hub/tests/` | pytest: one file per stage, plus e2e and `real_asr` (run on the hub) |
+| `recorder/` | Android app (Expo SDK 58): see [recorder/README.md](recorder/README.md) |
+| `config/` | `event.yaml`, `rooms.yaml`, `schedule.csv` (with consent flags), `glossary.yaml` — DEMO content |
+| `scripts/` | `bench_asr.py` (RTF, WER, term accuracy), `google_e2e.py`, `setup_google.md`, `smoke.sh` |
+| `docs/` | [SPEC](docs/SPEC.md), [RUNBOOK](docs/RUNBOOK.md), [DECISIONS](docs/DECISIONS.md), [CONSENT_TEMPLATE](docs/CONSENT_TEMPLATE.md), [PILOT_PLAN](docs/PILOT_PLAN.md) |
+
+## Status
+
+Stages 0–7 of SPEC §9 are implemented and tested with synthetic data. Not yet done on real hardware: Whisper/pyannote/
+Ollama runs and the ASR benchmark on the chapter's recordings, the Google Workspace setup, and the 6-hour test on an
+Android phone — see [docs/PILOT_PLAN.md](docs/PILOT_PLAN.md) and the open points marked **owner** in
+[docs/DECISIONS.md](docs/DECISIONS.md).
+
+Licences: code is the chapter's; pyannote community-1 is CC-BY-4.0 (attribution is printed in every document);
+htmx is 0BSD. Config and fixtures are fictional demo content.

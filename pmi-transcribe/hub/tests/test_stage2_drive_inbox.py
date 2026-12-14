@@ -69,6 +69,17 @@ def test_inbox_file_becomes_review_doc_and_index_row(gctx):
     private = fake.children(fake.find_path("2027-03 DEMO Fall Summit", "Room A", "Private")["id"])
     names = sorted(f["name"] for f in private)
     assert any(n.startswith("[PRIVATE]") for n in names) and "session-1.srt" in names
+    assert "session-1.opus" in names  # the archive lives in Private; the hub deletes raw audio after 60 days
+    from pmi_hub.pipeline.steps import step_publish_draft
+
+    st = gctx.storage()
+    put_file, sent = st.put_file, []
+    st.put_file = lambda folder, name, data, mime: (sent.append(name), put_file(folder, name, data, mime))[1]
+    try:
+        step_publish_draft(gctx, sessions(gctx)[0])  # re-publishing after an edit does not re-upload the archive
+    finally:
+        del st.put_file
+    assert sent and not any(n.endswith(".opus") for n in sent)
     assert "Pat from Contoso" in fake.blobs[next(f["id"] for f in private if f["name"].startswith("[PRIVATE]"))].decode()
 
     index = fake.find_path("2027-03 DEMO Fall Summit", "Index")

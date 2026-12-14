@@ -247,6 +247,14 @@ def step_publish_draft(ctx: Context, s: TalkSession) -> str | None:
         f = exports / f"session-{s.id}.{ext}"
         if f.exists():
             storage.put_file(room_folder(ctx, s, PRIVATE), f.name, f.read_bytes(), mime)
+    # Opus archive (~14 MB/h) next to the Private doc: the hub deletes raw audio after AUDIO_RETENTION_DAYS.
+    archive = Path(s.archive_path) if s.archive_path else None
+    marker = ws / "archive.uploaded"
+    if archive and archive.exists():
+        digest = audio.sha256_file(archive)
+        if not marker.exists() or marker.read_text().strip() != digest:
+            storage.put_file(room_folder(ctx, s, PRIVATE), f"session-{s.id}.opus", archive.read_bytes(), "audio/ogg")
+            marker.write_text(digest)
     if s.can_publish and s.status != Status.APPROVED:
         review = doc_content(ctx, s, "review")
         rref = storage.put_doc(room_folder(ctx, s, REVIEW), docs_render.doc_title(review),
@@ -256,6 +264,8 @@ def step_publish_draft(ctx: Context, s: TalkSession) -> str | None:
     if s.status != Status.APPROVED:
         s = set_status(ctx, s.id, Status.DRAFT_IN_DOCS)
     storage.upsert_index(ctx.event.drive_event_folder, index_row(ctx, s))
+    audit("system", "doc.draft_published", session_id=s.id, object_type="doc", object_id=ref.id,
+          details={"review": "review_doc_id" in fields}, engine=ctx.db)
     return None
 
 
