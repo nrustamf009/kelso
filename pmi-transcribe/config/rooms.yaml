@@ -1,0 +1,10 @@
+# DEMO - synthetic content. One entry per room or office that records.
+rooms:
+  - id: A
+    name: "Room A"
+  - id: B
+    name: "Room B"
+  - id: C
+    name: "Room C"
+  - id: D
+    name: "Room D"

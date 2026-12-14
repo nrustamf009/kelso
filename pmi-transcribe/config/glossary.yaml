@@ -1,0 +1,47 @@
+# PMI terms passed to Whisper as a hint (initial prompt) and used for automatic corrections.
+# Replacements are case-insensitive and match whole words. Each applied replacement is logged.
+terms:
+  - PMI
+  - PMBOK
+  - PMP
+  - CAPM
+  - PMI-ACP
+  - PgMP
+  - PfMP
+  - PMI-RMP
+  - PMI-SP
+  - PDU
+  - PDUs
+  - WBS
+  - EVM
+  - PMO
+  - RACI
+  - Scrum
+  - Kanban
+  - backlog
+  - stakeholder
+  - earned value
+  - critical path
+  - Agile
+  - Disciplined Agile
+replacements:
+  "pm bok": PMBOK
+  "pim bok": PMBOK
+  "p m b o k": PMBOK
+  "pmbok guide": PMBOK Guide
+  "p m p": PMP
+  "pee em pee": PMP
+  "cap m": CAPM
+  "c a p m": CAPM
+  "pmi acp": PMI-ACP
+  "pmi a c p": PMI-ACP
+  "p d u": PDU
+  "p d us": PDUs
+  "pdu's": PDUs
+  "w b s": WBS
+  "e v m": EVM
+  "p m o": PMO
+  "racy": RACI
+  "rasi": RACI
+  "critical pass": critical path
+  "earned valley": earned value

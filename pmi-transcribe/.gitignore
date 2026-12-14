@@ -1,0 +1,34 @@
+# Secrets: never commit
+.env
+.env.*
+!.env.example
+*.json.key
+service-account*.json
+client_secret*.json
+google_token.json
+*.pem
+*.key
+
+# Runtime data (audio, transcripts, database)
+data/
+out/
+hub/out/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Node / Expo
+node_modules/
+recorder/.expo/
+recorder/android/
+recorder/ios/
+recorder/dist/
+*.apk
+*.aab
+
+.DS_Store

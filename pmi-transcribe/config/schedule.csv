@@ -1,0 +1,7 @@
+room,start,end,title,speakers,consent_recording,consent_ai_processing,consent_publish_quotes,consent_publish_full,diarization
+A,2027-03-12 09:00,2027-03-12 09:45,Opening keynote: Delivering value with hybrid teams,Avery Lindqvist (Fictional Freight Co),yes,yes,yes,yes,auto
+A,2027-03-12 10:00,2027-03-12 10:50,Earned value management without tears,Jordan Okafor (Northwind Projects - fictional),yes,yes,yes,no,auto
+B,2027-03-12 10:00,2027-03-12 10:50,Running a PMO in a nonprofit,Sam Reyes (fictional),yes,yes,no,no,auto
+B,2027-03-12 11:00,2027-03-12 11:45,PMP exam prep panel,Riley Chen (fictional); Morgan Diaz (fictional),yes,no,no,no,on
+C,2027-03-12 10:00,2027-03-12 10:30,Lightning talk: WBS for volunteers,Casey Brooks (fictional),no,no,no,no,off
+D,2027-03-12 13:00,2027-03-12 14:00,Board meeting (internal),Chapter board (fictional),yes,yes,no,no,auto

@@ -1,0 +1,10 @@
+# DEMO - synthetic content. Replace with your chapter's event before the pilot.
+name: "DEMO Chapter Fall Summit"
+slug: "demo-fall-summit-2027"
+timezone: "America/Vancouver"
+# Google Drive layout: <drive_root>/<event folder>/<Room>/{Private,Review,Approved} and <drive_root>/Inbox/<Room>
+drive_event_folder: "2027-03 DEMO Fall Summit"
+# What to do when a speaker has not given consent_recording:
+#   archive_only -> record, keep audio on the hub only, no transcription (default)
+#   block        -> the recorder refuses to start
+no_recording_consent: archive_only

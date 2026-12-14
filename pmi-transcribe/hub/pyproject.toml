@@ -1,0 +1,57 @@
+[project]
+name = "pmi-hub"
+version = "0.1.0"
+description = "PMI Transcribe hub: multi-room recording intake, local transcription, verified quotes, Google Docs publishing"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.30",
+  "sqlmodel>=0.0.22",
+  "jinja2>=3.1",
+  "python-multipart>=0.0.9",
+  "pyyaml>=6",
+  "rapidfuzz>=3.9",
+  "httpx>=0.27",
+  "itsdangerous>=2.2",
+  "qrcode>=7.4",
+  "numpy>=1.26",
+  "pydantic-settings>=2.4",
+  "faster-whisper>=1.1",
+  "google-api-python-client>=2.140",
+  "google-auth>=2.34",
+  "google-auth-oauthlib>=1.2",
+  "mlx-whisper>=0.4; sys_platform == 'darwin' and platform_machine == 'arm64'",
+]
+
+[project.optional-dependencies]
+diarize = ["pyannote.audio>=4.0"]
+
+[project.scripts]
+pmi-transcribe = "pmi_hub.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["pmi_hub"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+  "real_asr: needs downloaded Whisper weights (skipped when missing)",
+  "e2e: browser end-to-end tests (need Node + Playwright)",
+]
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+ignore = ["S101", "S603", "S607", "B008", "S311"]
