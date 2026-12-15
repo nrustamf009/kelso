@@ -31,11 +31,19 @@ class User:
 
 
 def role_for(email: str) -> str | None:
-    s = get_context().settings
+    """Role from .env (fixed) or from people added on the admin page."""
+    from ..db.engine import db_session
+    from ..db.models import Person
+
+    ctx = get_context()
     e = email.strip().lower()
-    if e in s.admins:
+    if e in ctx.settings.admins:
         return "admin"
-    if e in s.editors:
+    with db_session(ctx.db) as db:
+        p = db.get(Person, e)
+    if p is not None:
+        return p.role
+    if e in ctx.settings.editors:
         return "editor"
     return None
 
@@ -52,7 +60,7 @@ def current_user(request: Request) -> User | None:
     data = request.session.get("user")
     if not data:
         return None
-    # re-check the allowlist on every request: removing someone from .env + restart revokes access
+    # re-check the allowlist on every request: removing someone (admin page or .env) revokes access at once
     if data.get("local"):
         return User(data["email"], "admin") if get_context().settings.admin_password else None
     role = role_for(data["email"])

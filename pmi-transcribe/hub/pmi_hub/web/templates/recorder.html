@@ -2,53 +2,80 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Recorder · PMI Transcribe</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b5cad">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="PMI Recorder">
+  <title>PMI Recorder</title>
+  <link rel="manifest" href="/static/recorder.webmanifest">
+  <link rel="apple-touch-icon" href="/static/icon-192.png">
+  <link rel="icon" href="/static/icon-192.png">
   <link rel="stylesheet" href="/static/app.css">
   <script src="/static/recorder.js" defer></script>
 </head>
-<body>
-<header class="top"><span class="brand">PMI Transcribe · Recorder</span><span class="muted">{{ event.name }}</span>
+<body class="rec-body">
+<header class="top"><span class="brand">PMI Recorder</span>
   <span id="net" class="pill" style="margin-left:auto">…</span></header>
 <main class="rec-ui" data-pair="{{ pair }}">
-  <div id="ios-warning" class="alert" hidden>
-    iPhone/iPad: Safari stops the microphone when the screen locks. Use the Android Recorder app, a laptop,
-    or record with any app and upload the file to the room's Drive Inbox folder.
-  </div>
   <div id="insecure-warning" class="alert" hidden>
-    This page is not on HTTPS, so the browser blocks the microphone. Open the hub's https:// address
-    (see RUNBOOK: Tailscale), or use the Android app.
+    The browser blocks the microphone on this address. Open the hub's <b>https://</b> address (RUNBOOK: Tailscale Funnel).
   </div>
 
   <section class="card" id="pair-card" hidden>
-    <h1>Pair this laptop</h1>
-    <p>Ask an admin for the room's QR code or pairing code (Admin → Pair a device).</p>
-    <form id="pair-form" class="row">
-      <input id="pair-code" placeholder="ABCD-EFGH" autocomplete="off" required maxlength="16">
-      <input id="device-name" placeholder="Name, e.g. Room A laptop" maxlength="80">
-      <button>Pair</button>
+    <h1>Pair this phone</h1>
+    <p>Ask the admin to open <b>Admin → Pair a phone</b> for your room and send you the link — or type the code here.</p>
+    <form id="pair-form" class="stack">
+      <input id="pair-code" placeholder="ABCD-EFGH" autocomplete="off" autocapitalize="characters" required maxlength="16">
+      <input id="device-name" placeholder="Name, e.g. Room A phone" maxlength="80">
+      <button class="big-btn primary">Pair</button>
     </form>
     <p id="pair-error" class="bad"></p>
   </section>
 
   <section class="card" id="rec-card" hidden>
     <div class="row between"><h1 id="room-name">Room</h1><button id="unpair" class="link small">unpair</button></div>
+    <p class="small muted" id="event-name"></p>
+    <div id="resume-banner" class="alert" hidden>
+      <b>The recording was interrupted</b> (screen locked, call, or the page was closed).
+      <div class="row" style="margin-top:.5rem">
+        <button id="resume" class="primary">● Continue recording</button>
+        <button id="finish" class="secondary">Finish and upload</button>
+      </div>
+    </div>
     <label>Talk
       <select id="talk"></select>
     </label>
-    <p id="consent-warning" class="warn" hidden>This speaker has not consented to recording: audio will be kept on the hub only and not transcribed.</p>
-    <div class="row" style="margin:1rem 0">
+    <p id="consent-warning" class="warn small" hidden>No recording consent for this talk: the audio is archived on the hub only, not transcribed.</p>
+    <div class="rec-controls">
       <button id="start" class="big-btn primary">● Start recording</button>
-      <button id="stop" class="big-btn secondary" hidden>■ Stop</button>
-      <span id="clock" class="recording" hidden>00:00:00</span>
+      <button id="stop" class="big-btn stop" hidden>■ Stop</button>
+      <div id="clock" class="recording" hidden>00:00:00</div>
     </div>
     <div class="level" title="Input level"><div id="level"></div></div>
-    <p class="small muted">Input level should move when people speak. If it stays flat, check the cable from the mixer.</p>
-    <ul class="small" id="stats">
-      <li>Chunks recorded: <b id="n-rec">0</b> · uploaded: <b id="n-up">0</b> · waiting: <b id="n-wait">0</b></li>
-    </ul>
+    <p class="small muted">The green bar must move when people speak.</p>
+    <p class="small" id="stats">Saved on phone: <b id="n-rec">0</b> · uploaded: <b id="n-up">0</b> · waiting: <b id="n-wait">0</b></p>
     <p id="last-error" class="bad small"></p>
-    <p class="small muted">Keep this tab open and the laptop plugged in. Chunks are saved on this laptop first and uploaded when the network is back — you can keep recording through Wi-Fi drops.</p>
+    <details class="tips" id="tips" open>
+      <summary>Keep it recording</summary>
+      <ul class="small">
+        <li><b>Do not lock the screen or switch apps</b> — phones stop browser microphones then. This page keeps the
+          screen on; plug the phone into power and turn on Do Not Disturb.</li>
+        <li>iPhone: Settings → Display &amp; Brightness → Auto-Lock → Never (for the event). If the screen locks anyway,
+          come back to this page and tap <b>Continue recording</b>.</li>
+        <li>Android: the <b>PMI Recorder app</b> keeps recording with the screen locked — better for long sessions.</li>
+        <li>Wi-Fi drops are fine: recordings wait on the phone and upload later.</li>
+      </ul>
+    </details>
+  </section>
+
+  <section class="card" id="file-card" hidden>
+    <h2>Upload a recording file</h2>
+    <p class="small muted">Recorded with another app (iPhone Voice Memos, Android Recorder, a camera)? Pick the talk above,
+      then the file. Large files upload in parts and continue after a network drop.</p>
+    <input type="file" id="file" accept="audio/*,video/*,.m4a,.mp3,.wav,.aac,.ogg,.opus,.3gp,.amr,.webm,.mp4,.mov">
+    <button id="send-file" class="primary" disabled>Upload file</button>
+    <p class="small" id="file-status"></p>
   </section>
 </main>
 </body>

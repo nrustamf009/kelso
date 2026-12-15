@@ -136,6 +136,7 @@ class Recording(SQLModel, table=True):
     session_id: int | None = Field(default=None, index=True)
     mime: str = "audio/mp4"
     kind: str = "segments"  # segments: each chunk is a standalone file; stream: byte-concatenate
+    group_id: str | None = Field(default=None, index=True)  # parts of one talk (recording resumed after a stop)
     started_at: datetime | None = None
     expected_chunks: int | None = None
     finalized_at: datetime | None = None
@@ -222,3 +223,12 @@ class InboxFile(SQLModel, table=True):
     status: str = "processed"  # processed | duplicate | error
     error: str | None = None
     seen_at: datetime = Field(default_factory=utcnow)
+
+
+class Person(SQLModel, table=True):
+    """Editors and admins added from the admin page (in addition to HUB_ADMIN_EMAILS / HUB_EDITOR_EMAILS)."""
+
+    email: str = Field(primary_key=True)  # lower-case
+    role: str = "editor"  # editor | admin
+    added_by: str = ""
+    added_at: datetime = Field(default_factory=utcnow)

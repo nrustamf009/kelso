@@ -8,8 +8,8 @@ Newest first within each section. "SPEC" = `docs/SPEC.md`. Anything marked **own
 |---|---|---|---|
 | Hub hardware | Mac Apple Silicon, 32 GB; autodetected (`hardware.py`) → MLX Whisper on Mac, faster-whisper on CUDA/CPU; Ollama model by RAM | `ASR_ENGINE=auto`, `OLLAMA_MODEL` | `.env` |
 | Google account | Google Workspace for Nonprofits + **Shared Drive** + service account. OAuth with a normal account is the fallback (`GOOGLE_AUTH_MODE=oauth`) | `scripts/setup_google.md` | `.env` |
-| Recording devices | Android app + laptops (web recorder) + Drive `Inbox/<Room>` for anything else; no iPhone app | `recorder/`, `/recorder` | — |
-| Remote rooms / network | Tailscale-ready (`tailscale serve` for HTTPS); plain LAN also works for the Android app | RUNBOOK A7 | — |
+| Recording devices | **Phones only** (owner, 2026-12-15): any phone in the browser (`/recorder`, iPhone included), the Android app for screen-off recording, and file upload from the phone for anything recorded with another app; no laptops, no iPhone app | `recorder/`, `/recorder` | — |
+| Remote rooms / network | **Tailscale Funnel** on the hub gives a public HTTPS address; phones install nothing. Plain LAN also works for the Android app | RUNBOOK A7 | — |
 | WordPress | Not integrated: Google Docs only. Approved docs can be pasted into WordPress by hand | — | new stage |
 
 ## 2. Architecture
@@ -61,13 +61,42 @@ Newest first within each section. "SPEC" = `docs/SPEC.md`. Anything marked **own
 
 ## 4. Recorders
 
-- **Web recorder (laptops):** MediaRecorder time-slices (15 s, webm/opus 64 kbit/s), each slice stored in IndexedDB
-  before upload, SHA-256 per chunk, resumes after reload; hub byte-concatenates the stream (`kind=stream`).
-- **Browser microphone and Google Sign-In need HTTPS** on anything but localhost. Two options:
-  1. **`tailscale serve --bg 8000`** (recommended, free): real certificate, works for remote rooms too; every recording
-     laptop installs Tailscale.
-  2. A certificate for the LAN name (`HUB_TLS_CERT/KEY`, e.g. from `mkcert`, installed on each laptop) or the Chrome flag
-     "Insecure origins treated as secure" for `http://<hub-ip>:8000` (per laptop, fragile).
+- **Everything from a phone (owner, 2026-12-15).** Recording, pairing, schedule and consent, people, rooms, review and
+  Approve all work on a 390 px screen (checked with Playwright on an emulated iPhone 13 and Pixel 7: no horizontal
+  scroll, no console errors). Only the one-time hub install needs a computer. The laptop recorder is gone as a
+  separate mode: the same `/recorder` page is now built for phones.
+- **Phone browser recorder (any phone):** MediaRecorder time-slices (15 s; webm/opus on Android Chrome, mp4/AAC on
+  iPhone Safari, 64 kbit/s), each slice stored in IndexedDB before upload, SHA-256 per chunk, resumes after reload;
+  the hub byte-concatenates each recording (`kind=stream`). Installable as a home-screen app (web manifest + icons).
+  IndexedDB records are updated with read-modify-write in one transaction (`patchRec`): the recorder, the uploader and
+  Stop change the same record concurrently, and whole-record writes of stale copies lost `total`/`hold` (found by the
+  e2e test).
+- **Interruptions join into one talk (`group_id`).** Phone browsers stop the microphone when the screen locks, a call
+  comes in or the app is switched. The page closes that part, keeps the talk open (recordings are "held": not
+  finalized), and starts a new part in the same group when the page is visible again (automatically, or with
+  **Continue recording** after a reload). The hub puts recordings with the same device + `group_id` in one session and
+  joins them in start order at assembly (each part decoded to PCM, then concatenated). The gap while the phone was
+  locked is lost; the Android app has no such gap.
+- **iPhone limits (no paid Apple account, rule 1):** Safari cannot record with the screen off. Mitigations: Wake Lock
+  (keeps the screen on while the page is open), Auto-Lock → Never for the event, Continue recording, and the fallback
+  "record with Voice Memos, then **Upload a recording file**" (any audio/video file; sliced into 4 MB parts in
+  IndexedDB, resumable, own session for the chosen talk). **Not tested on a real iPhone here** (Chromium only): Safari's
+  mp4 time-slice concatenation must be checked in the pilot (PILOT_PLAN).
+- **Browser microphone and Google Sign-In need HTTPS** on anything but localhost. Options:
+  1. **Chosen: `tailscale funnel --bg 8000`** (free): public `https://<hub>.<tailnet>.ts.net` with a real certificate;
+     phones install nothing and work on venue Wi-Fi or mobile data. Trade-off: the hub is reachable from the internet.
+     Every page except `/recorder`, the pairing exchange and `/login` needs a Google sign-in or a room token; pairing
+     codes are single-use and expire after 10 minutes; room tokens are write-only for one room.
+  2. `tailscale serve --bg 8000`: same certificate, reachable only inside the tailnet, but **every phone** must install
+     Tailscale and join the tailnet — more work for volunteers, safer. Switch by running `serve` instead of `funnel`.
+  3. A LAN certificate (`HUB_TLS_CERT/KEY`, e.g. `mkcert`) needs the CA installed on each phone — not practical.
+- **Admin edits config files from the phone.** Schedule/consent and rooms are still the files in `config/` (so a
+  volunteer can also edit them by hand), written atomically; the previous version is kept in `config/.history/`.
+  Overlapping talks in a room are refused; a consent change needs a note and is audited; sessions already recorded
+  for an edited talk follow the change (consent change re-runs the steps it affects). People (editors/admins) added
+  from the phone live in a `person` table; `.env` admins/editors still work and can't be removed from the UI.
+- **Forward-only column migration** (`_add_missing_columns`): a hub updated in place gets new nullable or defaulted
+  columns (e.g. `recording.group_id`) without a migration tool.
 - **Android app — one continuous AAC-ADTS file, chunked by byte ranges** (not stop/start every 60 s). Found in the
   expo-audio 58 sources: (a) JS timers stop when the screen is off (React Native pauses them), so a JS-driven 60 s
   rotation would not run in the background; (b) expo-audio stops its foreground service whenever the only recorder
@@ -85,7 +114,8 @@ Newest first within each section. "SPEC" = `docs/SPEC.md`. Anything marked **own
 - **Cleartext HTTP is allowed in the Android app** (`usesCleartextTraffic`) so it works with `http://<hub-ip>:8000` on a
   venue LAN. The token is write-only for one room; HTTPS via Tailscale is still recommended.
 - **No iPhone app** in v1: iOS background recording works with expo-audio, but installing needs a $99/year Apple
-  developer account or 7-day free signing (SPEC §4). iPhone users use the Drive Inbox.
+  developer account or 7-day free signing (SPEC §4). iPhones use the browser recorder or Voice Memos + upload (above).
+  **owner:** if the chapter gets an Apple developer account, the Expo app builds for iOS with the same code.
 - The Android app is built locally (`expo prebuild` + Gradle, free). Not tested on a physical phone in this environment
   (no Android SDK/device here): the TypeScript compiles, the Android bundle builds, `expo prebuild` produces the
   expected manifest (RECORD_AUDIO, FOREGROUND_SERVICE_MICROPHONE, microphone foreground service), and the app's upload

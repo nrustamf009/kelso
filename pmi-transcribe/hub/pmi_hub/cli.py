@@ -180,7 +180,7 @@ def cmd_pair(args: argparse.Namespace) -> int:
     ctx = _ctx()
     code = new_pairing_code(ctx, ctx.event.room(args.room).id, "cli")
     print(f"Pairing code for {args.room}: {code} (valid 10 minutes)")
-    print(f"Web recorder link: {ctx.settings.base_url}/recorder?pair={code}")
+    print(f"Phone recorder link (any phone; Share it to the room phone): {ctx.settings.base_url}/recorder?pair={code}")
     return 0
 
 

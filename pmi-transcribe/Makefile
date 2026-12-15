@@ -2,7 +2,7 @@
 #   make setup        install everything (LITE=1 skips pyannote/torch)
 #   make dev          start the hub on http://<hub>:8000 (web + workers + Inbox watcher)
 #   make test         unit + integration tests (no models, no network)
-#   make e2e          browser test of the web recorder + Android app uploader vs a real hub (needs Node)
+#   make e2e          browser test of the phone recorder + Android app uploader vs a real hub (needs Node)
 #   make smoke        end-to-end run on the bundled fixture
 #   make bench FILES="a.m4a b.m4a"   ASR speed (RTF) and WER on your own recordings
 

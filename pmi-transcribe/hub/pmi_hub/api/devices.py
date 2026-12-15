@@ -39,7 +39,7 @@ def new_pairing_code(ctx: Context, room_id: str, created_by: str) -> str:
 
 
 def pairing_payload(ctx: Context, code: str) -> str:
-    """What the QR code contains: a link that opens the web recorder; the app reads hub + code from it."""
+    """What the QR code contains: a link that opens the phone recorder; the app reads hub + code from it."""
     return f"{ctx.settings.base_url}/recorder?pair={code}"
 
 

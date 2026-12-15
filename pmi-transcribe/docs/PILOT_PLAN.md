@@ -11,6 +11,7 @@ for production. Metrics come from SPEC §9.
 | −3 weeks | Consent forms sent with the speaker kit (`CONSENT_TEMPLATE.md`, reviewed by a lawyer) | Program lead |
 | −2 weeks | **ASR bench on our own audio**: 3 old recordings (≥10 min each, different accents), human-corrected reference transcripts → `make bench FILES="..."` for `large-v3-turbo` and `large-v3` | Tech lead + 1 editor |
 | −2 weeks | **6-hour device test**: each Android phone records 6 h from the mixer's USB with Wi-Fi switched off for 10 min every hour; then check the session on the hub | Room volunteers |
+| −2 weeks | **Phone browser test**: on each iPhone and Android phone without the app, record 45 min in the browser via the Funnel address, lock the screen once and tap *Continue recording*, upload one Voice Memos file; check on the hub that the parts form one session and play without glitches | Room volunteers |
 | −1 week | Dress rehearsal: 2 rooms × 30 min, editors do the whole review flow, Approve, check Drive | Everyone |
 
 ## Metrics and targets
@@ -35,4 +36,4 @@ for production. Metrics come from SPEC §9.
 1. Table of the metrics above per room and per talk.
 2. Decision: ASR model (`large-v3-turbo` vs `large-v3`), LLM size, whether diarization is good enough to keep on.
 3. Glossary additions; RUNBOOK fixes from the incident sheet.
-4. Go / no-go for the next event; list of issues for the next iteration (e.g. iPhone recorder, see DECISIONS).
+4. Go / no-go for the next event; list of issues for the next iteration (e.g. an iPhone app if the browser test fails, see DECISIONS).

@@ -31,7 +31,9 @@ from .devices import current_device
 router = APIRouter(prefix="/api/recordings")
 _ID = re.compile(r"^[A-Za-z0-9-]{8,64}$")
 MIME_EXT = {"audio/webm": ".webm", "audio/ogg": ".ogg", "audio/mp4": ".m4a", "audio/aac": ".aac",
-            "audio/mpeg": ".mp3", "audio/wav": ".wav", "audio/x-m4a": ".m4a"}
+            "audio/mpeg": ".mp3", "audio/mp3": ".mp3", "audio/wav": ".wav", "audio/x-wav": ".wav", "audio/wave": ".wav",
+            "audio/x-m4a": ".m4a", "audio/3gpp": ".3gp", "audio/amr": ".amr", "audio/flac": ".flac",
+            "video/mp4": ".mp4", "video/quicktime": ".mov", "video/webm": ".webm", "video/3gpp": ".3gp"}
 
 
 class RecordingIn(BaseModel):
@@ -39,6 +41,7 @@ class RecordingIn(BaseModel):
     started_at: datetime | None = None
     mime: str = Field(default="audio/mp4", max_length=60)
     kind: str = Field(default="segments", pattern="^(segments|stream)$")
+    group_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9-]{8,64}$")
 
 
 def _check_id(rid: str) -> None:
@@ -63,7 +66,13 @@ def _session_for(ctx: Context, dev: Device, body: RecordingIn) -> int:
     if entry is not None and not entry.consent.recording and ctx.event.no_recording_consent == "block":
         raise HTTPException(403, "The speaker has not consented to recording. Recording is blocked for this talk.")
     with db_session(ctx.db) as db:
-        if entry is not None:  # reuse the open session of the same talk (device restarted)
+        if body.group_id:  # the next part of a talk whose recording stopped (screen lock, call, app restart)
+            prev = db.exec(select(Recording).where(Recording.device_id == dev.id,
+                                                   Recording.group_id == body.group_id,
+                                                   Recording.session_id.is_not(None))).first()  # type: ignore[union-attr]
+            if prev is not None:
+                return int(prev.session_id)  # type: ignore[arg-type]
+        elif entry is not None:  # clients without groups: reuse the open session of the same talk (app restarted)
             open_s = db.exec(select(TalkSession).where(TalkSession.room_id == dev.room_id,
                                                        TalkSession.schedule_key == entry.key,
                                                        TalkSession.status == Status.RECORDING)).first()
@@ -86,7 +95,7 @@ def create_recording(rid: str, body: RecordingIn, response: Response, dev: Devic
     session_id = _session_for(ctx, dev, body)
     with db_session(ctx.db) as db:
         rec = Recording(id=rid, device_id=dev.id, room_id=dev.room_id, session_id=session_id, mime=body.mime,
-                        kind=body.kind, started_at=body.started_at or utcnow())
+                        kind=body.kind, group_id=body.group_id, started_at=body.started_at or utcnow())
         db.add(rec)
         db.commit()
     audit(f"device:{dev.id}", "recording.created", session_id=session_id, object_type="recording", object_id=rid,

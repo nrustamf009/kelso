@@ -55,11 +55,39 @@ def get_engine(db_path: Path | None = None) -> Engine:
             )
             event.listen(eng, "connect", _on_connect)
             SQLModel.metadata.create_all(eng)
+            _add_missing_columns(eng)
             with eng.begin() as conn:
                 for trig in AUDIT_TRIGGERS:
                     conn.execute(text(trig))
             _engines[key] = eng
         return eng
+
+
+def _add_missing_columns(eng: Engine) -> None:
+    """Tiny forward-only migration: add columns that newer versions of a table have (nullable or with a default).
+
+    Keeps an existing hub database working after an update without a migration tool.
+    """
+    with eng.begin() as conn:
+        for table in SQLModel.metadata.sorted_tables:
+            have = {row[1] for row in conn.execute(text(f'PRAGMA table_info("{table.name}")'))}
+            for col in table.columns:
+                if col.name in have:
+                    continue
+                ddl = col.type.compile(dialect=eng.dialect)
+                default = col.default.arg if col.default is not None and not callable(col.default.arg) else None
+                if default is None and not col.nullable:
+                    continue  # cannot add safely; create_all handles new tables only
+                lit = "" if default is None else f" DEFAULT {_sql_literal(default)}"
+                conn.execute(text(f'ALTER TABLE "{table.name}" ADD COLUMN "{col.name}" {ddl}{lit}'))
+
+
+def _sql_literal(value: object) -> str:
+    if isinstance(value, bool):
+        return str(int(value))
+    if isinstance(value, int | float):
+        return str(value)
+    return "'" + str(value).replace("'", "''") + "'"
 
 
 def dispose_engines() -> None:

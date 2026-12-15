@@ -9,19 +9,24 @@ reviewed summaries, verified quotes and transcripts to the chapter's Google Driv
 - **Consent drives the pipeline**: no AI consent → no LLM; no publishing consent → Private only.
 
 ```
-room phone / laptop ──chunks──▶ hub (FastAPI + SQLite queue)
+room phones ────chunks──▶       hub (FastAPI + SQLite queue)
 Drive Inbox/<Room> ──files──▶   normalize → Whisper → pyannote → merge → Ollama summary → quote check
                                    └──▶ Google Docs: Private / Review → editor Approves → Approved  (+ Index sheet)
 ```
+
+**Everything is done from phones**: any phone records in the browser (iPhone too; the Android app also records with
+the screen locked), and editors and admins pair room phones, edit the schedule and consent, review and approve on
+their phones. Only the one-time hub install needs a computer; Tailscale Funnel gives the hub an HTTPS address that
+phones can open from anywhere.
 
 ## Quick start
 
 ```bash
 make setup        # once: Python deps (uv), .env from .env.example, `doctor` report
 make smoke        # whole pipeline on the bundled synthetic talk (fake ASR/LLM, dry-run Drive)
-make dev          # hub on http://localhost:8000 (board, sessions, editor, admin, web recorder)
-make test         # 56 tests, no models or network needed
-make e2e          # browser recorder + Android uploader against a real hub (needs Node 22.18+, Playwright)
+make dev          # hub on http://localhost:8000 (board, sessions, editor, admin, phone recorder)
+make test         # 62 tests, no models or network needed
+make e2e          # phone browser recorder + Android uploader against a real hub (needs Node 22.18+, Playwright)
 make recorder-test  # Android app: unit tests + typecheck
 ```
 
@@ -41,9 +46,9 @@ pyannote, Google Drive). Then `make doctor` and `make bench FILES="talk1.m4a tal
 
 ## Status
 
-Stages 0–7 of SPEC §9 are implemented and tested with synthetic data. Not yet done on real hardware: Whisper/pyannote/
+Stages 0–8 (stage 8: phones-only operation) are implemented and tested with synthetic data. Not yet done on real hardware: Whisper/pyannote/
 Ollama runs and the ASR benchmark on the chapter's recordings, the Google Workspace setup, and the 6-hour test on an
-Android phone — see [docs/PILOT_PLAN.md](docs/PILOT_PLAN.md) and the open points marked **owner** in
+Android phone and a recording test in iPhone Safari — see [docs/PILOT_PLAN.md](docs/PILOT_PLAN.md) and the open points marked **owner** in
 [docs/DECISIONS.md](docs/DECISIONS.md).
 
 Licences: code is the chapter's; pyannote community-1 is CC-BY-4.0 (attribution is printed in every document);

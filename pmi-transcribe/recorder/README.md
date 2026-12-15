@@ -35,7 +35,7 @@ Alternative: `npx eas-cli build -p android --profile apk --local` (needs a free 
 
 ## Using it
 
-1. Hub: **Admin → Pair a device → Room X** shows a QR code. In the app tap **Scan QR code**.
+1. Hub: **Admin → Pair a phone → Room X** shows a QR code. In the app tap **Scan QR code**.
 2. Plug the mixer's USB audio interface into the phone (USB-C OTG). Android uses it automatically; the level bar
    must move when someone speaks. No USB? The phone's mic works, placed near the speaker.
 3. Pick the talk (the current one is preselected) and tap **Start recording**. Tap **Stop** at the end.

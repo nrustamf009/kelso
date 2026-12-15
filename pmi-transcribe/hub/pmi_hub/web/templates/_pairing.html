@@ -1,6 +1,11 @@
 <div class="pairing">
-  <h3>Pair a device for {{ room.name }}</h3>
+  <h3>Pair a phone for {{ room.name }}</h3>
   <div class="qr">{{ qr|safe }}</div>
-  <p>Code: <code class="big">{{ code[:4] }}-{{ code[4:] }}</code> · valid 10 minutes, one device.</p>
-  <p class="small">Android app: tap <b>Pair</b> and scan. Laptop: open <a href="{{ link }}" target="_blank" rel="noopener">{{ link }}</a></p>
+  <p>Code: <code class="big">{{ code[:4] }}-{{ code[4:] }}</code> · valid 10 minutes, one phone.</p>
+  <p class="small">On the recording phone: <b>Android app</b> → Scan QR code. <b>Any phone</b> (iPhone too): open this link in the browser:<br>
+    <a href="{{ link }}" target="_blank" rel="noopener" class="pair-link">{{ link }}</a></p>
+  <div class="row share">
+    <button type="button" class="secondary" data-share="{{ link }}" data-share-title="PMI Recorder — {{ room.name }}">Share link</button>
+    <button type="button" class="secondary" data-copy="{{ link }}">Copy link</button>
+  </div>
 </div>

@@ -33,3 +33,4 @@ recorder/dist/
 *.aab
 
 .DS_Store
+config/.history/

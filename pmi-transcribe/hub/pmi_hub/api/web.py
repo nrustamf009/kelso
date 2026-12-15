@@ -1,4 +1,4 @@
-"""Web pages: room board (SSE), session card + editor, admin, web recorder page, local Drive files."""
+"""Web pages: room board (SSE), session card + editor, admin, phone recorder page, local Drive files."""
 
 from __future__ import annotations
 
@@ -374,7 +374,9 @@ def admin_page(request: Request, user: User = require("admin")):
     ctx = get_context()
     with db_session(ctx.db) as db:
         log = list(db.exec(select(AuditLog).order_by(AuditLog.id.desc()).limit(200)))  # type: ignore[union-attr]
-    return _render(request, "admin.html", user, devices=devices_by_room(ctx), log=log,
+    from .admin_config import people
+
+    return _render(request, "admin.html", user, devices=devices_by_room(ctx), log=log, people=people(ctx.settings),
                    chain_ok=verify_audit_chain(ctx.db), settings=ctx.settings, hw=ctx.hw)
 
 
@@ -402,7 +404,7 @@ def admin_reload(user: User = require("admin")):
     return RedirectResponse("/admin", status_code=303)
 
 
-# --- web recorder (laptops) and local Drive files ----------------------------------------------
+# --- phone recorder and local Drive files ----------------------------------------------
 @router.get("/recorder", response_class=HTMLResponse)
 def recorder_page(request: Request, pair: str = ""):
     return templates.TemplateResponse(request, "recorder.html", {"pair": pair, "event": get_context().event})

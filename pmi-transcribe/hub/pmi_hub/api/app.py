@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import mimetypes
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -11,11 +12,13 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
 from ..context import Context, get_context
-from . import auth, devices, recordings, web
+from . import admin_config, auth, devices, recordings, web
 from .templating import WEB
 
 log = logging.getLogger(__name__)
 GSI = "https://accounts.google.com/gsi/"
+mimetypes.add_type("application/manifest+json", ".webmanifest")
+
 CSP = (f"default-src 'self'; script-src 'self' {GSI}client; frame-src {GSI}; connect-src 'self' {GSI}; "
        f"style-src 'self' 'unsafe-inline' {GSI}style; img-src 'self' data:; media-src 'self' blob:; "
        "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
@@ -74,4 +77,5 @@ def app(ctx: Context | None = None) -> FastAPI:
     application.include_router(devices.router)
     application.include_router(recordings.router)
     application.include_router(web.router)
+    application.include_router(admin_config.router)
     return application

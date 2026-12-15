@@ -30,7 +30,8 @@ button.secondary { background:#fff; color:var(--accent); } button.primary { font
 button.link { background:none; border:none; color:var(--accent); padding:0; text-decoration:underline; }
 button.link.bad { color:var(--bad); }
 input, select, textarea { font:inherit; padding:.3rem .45rem; border:1px solid var(--line); border-radius:6px; }
-textarea { width:100%; min-width:min(700px,90vw); }
+textarea { width:100%; }
+input:not([type=checkbox]):not([type=radio]), select { max-width:100%; }
 label { display:block; }
 table.list { border-collapse:collapse; width:100%; } table.list td, table.list th { border-bottom:1px solid var(--line); padding:.35rem .4rem; text-align:left; vertical-align:top; }
 ol.timeline { display:flex; flex-wrap:wrap; gap:.3rem; padding:0; list-style:none; margin:.5rem 0 1rem; }
@@ -44,8 +45,45 @@ blockquote { margin:.2rem 0; font-style:italic; }
 .qr svg { width:220px; height:220px; } code.big { font-size:1.3rem; letter-spacing:.1em; }
 .room-admin { border-top:1px solid var(--line); padding-top:.4rem; margin-top:.6rem; }
 meter { width:80px; vertical-align:middle; }
-/* recorder */
-.rec-ui { max-width:560px; margin:0 auto; } .rec-ui .big-btn { font-size:1.3rem; padding:.8rem 1.6rem; }
-.rec-ui .level { height:14px; background:#eef1f4; border-radius:7px; overflow:hidden; } .rec-ui .level > div { height:100%; background:var(--ok); width:0; transition:width .1s; }
+/* recorder (phones) */
+.rec-body { padding-bottom: env(safe-area-inset-bottom); }
+.rec-ui { max-width:560px; margin:0 auto; }
+.rec-ui .rec-controls { display:flex; flex-direction:column; gap:.6rem; margin:1rem 0; align-items:stretch; }
+.rec-ui .big-btn { font-size:1.35rem; padding:1rem 1.2rem; border-radius:12px; width:100%; }
+.rec-ui .big-btn.stop { background:var(--rec); border-color:var(--rec); }
+.rec-ui .big-btn:disabled { opacity:.45; }
+.rec-ui #clock { text-align:center; font-size:2rem; font-variant-numeric:tabular-nums; }
+.rec-ui .level { height:18px; background:#eef1f4; border-radius:9px; overflow:hidden; }
+.rec-ui .level > div { height:100%; background:var(--ok); width:0; transition:width .1s; }
 .rec-ui .recording { color:var(--rec); font-weight:700; }
-.rec-ui select { width:100%; max-width:100%; } .rec-ui label { display:block; }
+.rec-ui select, .rec-ui input { width:100%; max-width:100%; font-size:16px; padding:.55rem; }
+.rec-ui label { display:block; }
+.rec-ui .tips ul { padding-left:1.1rem; margin:.4rem 0; } .rec-ui .tips li { margin:.3rem 0; }
+.rec-ui #file-card button { margin-top:.5rem; width:100%; padding:.7rem; }
+/* phones: everything must work one-handed on a 360-430 px screen */
+.scroll-x { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+@media (max-width: 640px) {
+  body { font-size:16px; }               /* 16px stops iOS zooming into inputs */
+  main { padding:.6rem .7rem 3rem; }
+  header.top { padding:.5rem .7rem; gap:.4rem .8rem; }
+  header.top nav { margin-left:0; width:100%; justify-content:space-between; }
+  .card { padding:.8rem .8rem; border-radius:8px; }
+  .grid { grid-template-columns:1fr; }
+  button { padding:.55rem .9rem; }        /* bigger tap targets */
+  button.link { padding:.2rem 0; }
+  input:not([type=checkbox]):not([type=radio]), select, textarea { width:100%; padding:.5rem; }
+  table.list { display:block; overflow-x:auto; white-space:nowrap; }
+  table.list td.wrap { white-space:normal; min-width:12rem; }
+  .qr svg { width:min(260px,80vw); height:auto; }
+  .transcript { max-height:none; }
+}
+/* schedule editor, buttons as links */
+a.button { display:inline-block; padding:.45rem .9rem; border-radius:6px; background:var(--accent); color:#fff; text-decoration:none; }
+a.card.talk { display:block; color:inherit; text-decoration:none; }
+a.card.talk:active { background:#f0f4f8; }
+.chips { margin-top:.3rem; gap:.3rem; }
+form.form label { width:100%; }
+fieldset { border:1px solid var(--line); border-radius:8px; padding:.5rem .8rem; width:100%; }
+fieldset label.check { display:flex; gap:.5rem; align-items:center; margin:.25rem 0; }
+fieldset label { margin:.25rem 0; }
+.share { margin-top:.4rem; }

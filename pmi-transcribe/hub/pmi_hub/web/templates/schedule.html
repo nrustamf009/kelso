@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Schedule · PMI Transcribe{% endblock %}
+{% block main %}
+<p class="small"><a href="/admin">← Admin</a></p>
+<div class="row between"><h1>Schedule and consent</h1><a class="button" href="/admin/schedule/edit">+ Add a talk</a></div>
+<p class="small muted">Consent comes from the speaker's signed form. Changing it here also updates talks already recorded
+  (documents are re-made or moved back to Private). Every change is in the audit log.</p>
+{% for day, talks in days.items() %}
+<h2>{{ day }}</h2>
+{% for e in talks %}
+<a class="card talk" href="/admin/schedule/edit?key={{ e.key|urlencode }}">
+  <div class="row between"><b>{{ e.start.strftime('%H:%M') }}–{{ e.end.strftime('%H:%M') }} · {{ event.room(e.room).name }}</b>
+    <span class="small muted">edit</span></div>
+  <div>{{ e.title }}</div>
+  <div class="small muted">{{ e.speakers|map(attribute='name')|join(', ') or 'no speakers listed' }}</div>
+  <div class="row small chips">
+    {% for lab, v in [('Record', e.consent.recording), ('AI', e.consent.ai_processing), ('Quotes', e.consent.publish_quotes), ('Full text', e.consent.publish_full)] %}
+    <span class="pill {{ 'ok' if v else 'off' }}">{{ '✔' if v else '✘' }} {{ lab }}</span>{% endfor %}
+  </div>
+</a>
+{% endfor %}
+{% else %}
+<p class="muted">No talks yet. <a href="/admin/schedule/edit">Add the first one.</a></p>
+{% endfor %}
+{% endblock %}
