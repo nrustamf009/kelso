@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · PMI Transcribe{% endblock %}
+{% block page_class %}narrow{% endblock %}
+{% block main %}
+<div class="card empty" style="margin-top:2rem">
+  <div class="big">{{ '🔒' if title == 'Not allowed' else ('🔍' if title == 'Not found' else '⚠️') }}</div>
+  <h1>{{ title }}</h1>
+  <p>{{ detail }}</p>
+  <p style="margin-top:1rem"><a class="btn" href="{{ back }}">‹ Go back</a></p>
+</div>
+{% endblock %}

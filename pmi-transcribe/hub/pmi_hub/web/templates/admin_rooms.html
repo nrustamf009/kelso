@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Rooms and phones · PMI Transcribe{% endblock %}
+{% block page_class %}narrow{% endblock %}
+{% block main %}
+<div class="page-head"><a class="back" href="/admin">‹ Admin</a><h1>Rooms and phones</h1>
+  <p class="meta">One phone records each room. Tap <b>Pair a phone</b>, then send the link to that phone.</p></div>
+{% if not https %}
+<div class="callout tone-warn"><span class="icon">🔐</span><div class="body"><h2>Phones need an https address</h2>
+  <p class="small">The hub's address is <code>{{ base_url }}</code>. Phone browsers only allow the microphone on https.
+    On the hub run <code>tailscale funnel --bg 8000</code> and set HUB_BASE_URL (RUNBOOK A7). The Android app works without it.</p></div></div>
+{% endif %}
+{% for r in event.rooms %}
+<section class="card" id="room-{{ r.id }}">
+  <div class="card-head"><h2>{{ r.name }}</h2><span class="small muted">code {{ r.id }}</span></div>
+  {% set ds = devices.get(r.id, []) %}
+  {% if ds %}
+  <ul class="list">{% for d in ds %}
+    <li class="row-plain"><span>📱</span><span class="main"><b>{{ d.name or 'Phone' }}</b><br>
+      <span class="small muted">paired {{ d.created_at|local('%a %d %b') }} · seen {{ d.last_seen_at|ago }}</span></span>
+      <form method="post" action="/admin/devices/{{ d.id }}/revoke"><input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="danger" data-confirm="Remove {{ d.name or 'this phone' }}? It stops uploading at once. Recordings still on it stay there until it is paired again.">Remove</button></form></li>
+  {% endfor %}</ul>
+  {% else %}<p class="small muted">No phone yet.</p>{% endif %}
+  <div id="pair-{{ r.id }}" style="margin-top:.6rem">
+    <button class="{{ 'secondary' if ds else '' }}" hx-post="/admin/pair" hx-vals='{"room": "{{ r.id }}"}' hx-target="#pair-{{ r.id }}">
+      {{ 'Pair another phone' if ds else 'Pair a phone' }}</button>
+  </div>
+</section>
+{% endfor %}
+<section class="card">
+  <details class="more"><summary>+ Add or rename a room</summary>
+    <form method="post" action="/admin/rooms" class="stack">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label>Room name<input name="name" required maxlength="60" placeholder="Room E"></label>
+      <label>Short code <span class="hint">Letters or digits, e.g. E. Use an existing code to rename that room.</span>
+        <input name="room_id" required maxlength="20" autocapitalize="characters"></label>
+      <button>Save room</button>
+    </form>
+  </details>
+</section>
+{% endblock %}

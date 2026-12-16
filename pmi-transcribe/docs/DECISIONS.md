@@ -121,7 +121,38 @@ Newest first within each section. "SPEC" = `docs/SPEC.md`. Anything marked **own
   expected manifest (RECORD_AUDIO, FOREGROUND_SERVICE_MICROPHONE, microphone foreground service), and the app's upload
   core is tested against a real hub with a real ADTS file. **The 6-hour device test is in PILOT_PLAN.**
 
-## 5. Environment notes (build session)
+## 5. Interface (stage 9)
+
+- **Plain words instead of pipeline codes.** People see *Recording, Processing (step n of 7), Ready for review,
+  Private only, Published, Needs attention, Audio only*; the internal statuses (`DRAFT_IN_DOCS`, `FAILED_<STEP>`…) stay
+  in the database, the API and the audit log. Mapping in `api/ui.py`.
+- **Home = "what needs me".** To-do counters (to review, failed, without a talk) above live room cards (recording,
+  sound level, battery, waiting uploads). The Talks tab shows how many talks wait for a person.
+- **Review is a checklist, not a set of forms:** who is speaking (voices with ▶ samples) → summary → quotes →
+  audience questions → Approve. The checklist is guidance only: Approve is not blocked by it (the code-level gates —
+  consent, word-for-word quotes, no audience names — stay as before). It is computed from the audit log and the
+  editorial file, and updates in place when a quote is decided (htmx out-of-band swap).
+- **Admin split into one screen per job** (rooms and phones, schedule and consent, people, hub health, audit log).
+  Pairing shows **✓ Paired** as soon as the phone uses the code (polled; htmx stops polling with HTTP 286).
+- **Hub health** (`health.py`) is shared by `make doctor` and Admin → Hub health: each check has a level and a fix in
+  plain words, so a volunteer can tell the person who set up the hub what to do.
+- **Bottom tab bar on phones**, top bar on computers; light and dark themes (`prefers-color-scheme`); 44 px tap targets;
+  every field labelled (checked by the browser journey test). No build step: one CSS file, one small JS file.
+- **Saved messages** come from `?done=<key>` on the redirect, mapped to fixed texts (`ui.FLASH`): nothing from the URL
+  is shown, so it can't be used to inject text. Errors from forms show a page with the reason and *Go back*; the
+  device API and htmx still get JSON.
+- **iPhone playback:** the archive is Ogg/Opus, which older Safari can't play; the player offers an AAC copy made on
+  first play (`listen.m4a`, cached, deleted with the audio by retention). Range requests work (Safari needs them).
+- **`make demo`** starts a hub with DEMO talks in every state, fake ASR/LLM and local storage, for training and for
+  trying the interface; data lives in `.demo/` (git-ignored). In demo mode and in browser tests, any recording gets the
+  sample talk's words (`FAKE_ASR_SIDECAR`, only read by the fake engine).
+- **Tested as a product:** `tests/test_stage9_journey_e2e.py` drives two emulated phones through the whole flow
+  (add talk → pair → record → live board → processing → review → approve → check the published document → unpublish →
+  people → hub health) against a hub with its workers running, and fails on console errors, unlabelled fields, buttons
+  under 32 px or pages wider than the screen. It found and fixed a false "silent?" alarm at the start of a recording
+  (the phone now reports the loudest level since its last heartbeat).
+
+## 6. Environment notes (build session)
 
 - The requested new repository `pmi-transcribe` could not be created from the build session (GitHub API 403 for the
   integration). The project lives in the `pmi-transcribe/` folder of the working repository on branch

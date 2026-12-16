@@ -12,6 +12,7 @@ secrets/
 
 # Runtime data (audio, transcripts, database)
 data/
+.demo/
 out/
 hub/out/
 

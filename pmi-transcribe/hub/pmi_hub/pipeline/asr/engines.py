@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import numpy as np
@@ -100,7 +101,8 @@ def find_sidecar(path: Path) -> Path | None:
                  path.parent / "source.asr.json"):
         if cand.exists():
             return cand
-    return None
+    fallback = os.environ.get("FAKE_ASR_SIDECAR")  # demo + browser tests: any recording gets these words
+    return Path(fallback) if fallback and Path(fallback).exists() else None
 
 
 def create_engine(name: str = "auto", model: str = "large-v3-turbo", compute_type: str = "auto",

@@ -14,7 +14,7 @@ from sqlalchemy import func
 from sqlmodel import select
 
 from ..context import Context, get_context
-from ..db.engine import audit, db_session, verify_audit_chain
+from ..db.engine import audit, db_session
 from ..db.models import STEP_NAMES, AuditLog, Chunk, Job, Quote, Recording, Status, TalkSession, aware, utcnow
 from ..jobs.queue import enqueue, queue_counts
 from ..pipeline import steps as pl
@@ -26,14 +26,24 @@ from ..verify.quotes import TranscriptIndex, check_quote
 from .auth import User, csrf_token, require
 from .devices import devices_by_room, new_pairing_code, pairing_payload, qr_svg, revoke_device
 from .templating import templates
+from .ui import FILTERS, PROCESSING, flash_for, matches, review_checklist, status_view
 
 router = APIRouter()
 ONLINE_S = 30
 
 
-def _render(request: Request, name: str, user: User | None, **ctx_vars: Any) -> HTMLResponse:
-    return templates.TemplateResponse(request, name, {"user": user, "csrf": csrf_token(request),
-                                                      "event": get_context().event, **ctx_vars})
+def _render(request: Request, name: str, user: User | None, status_code: int = 200, **ctx_vars: Any) -> HTMLResponse:
+    ctx = get_context()
+    return templates.TemplateResponse(request, name, {
+        "user": user, "csrf": csrf_token(request), "event": ctx.event, "nav_todo": nav_todo(ctx) if user else 0,
+        "flash": flash_for(request.query_params.get("done")), **ctx_vars}, status_code=status_code)
+
+
+def nav_todo(ctx: Context) -> int:
+    """Talks waiting for a person: ready for review (publishable) or failed."""
+    with db_session(ctx.db) as db:
+        rows = db.exec(select(TalkSession).where(TalkSession.status.in_([Status.DRAFT_IN_DOCS, Status.FAILED])))  # type: ignore[attr-defined]
+        return sum(1 for s in rows if s.status == Status.FAILED or s.can_publish)
 
 
 # --- board ---------------------------------------------------------------------------------------
@@ -56,12 +66,15 @@ def board_data(ctx: Context) -> dict[str, Any]:
         rooms.append({
             "room": r, "current": current, "next": upcoming[0] if upcoming else None, "devices": dlist,
             "recording": any(x["online"] and x["d"].is_recording for x in dlist),
+            "online": any(x["online"] for x in dlist),
             "last_chunk": last_chunk.get(r.id),
-            "sessions": [s for s in sessions if s.room_id == r.id][-6:],
+            "sessions": [s for s in sessions if s.room_id == r.id][-4:][::-1],
         })
-    return {"rooms": rooms, "queue": queue_counts(ctx), "now": now,
+    counts = {k: sum(1 for s in sessions if matches(s, k)) for k, _ in FILTERS if k}
+    queue = queue_counts(ctx)
+    return {"rooms": rooms, "queue": queue, "busy": sum(queue.values()), "now": now, "counts": counts,
             "failed": [s for s in sessions if s.status == Status.FAILED],
-            "unscheduled": [s for s in sessions if not s.schedule_key and s.status != Status.RECORDING]}
+            "unscheduled": [s for s in sessions if matches(s, "unscheduled")], "total": len(sessions)}
 
 
 @router.get("/", response_class=HTMLResponse)
@@ -92,17 +105,19 @@ async def board_events(request: Request, user: User = require("editor")):
 
 
 @router.get("/sessions", response_class=HTMLResponse)
-def sessions_list(request: Request, room: str = "", status: str = "", user: User = require("editor")):
+def sessions_list(request: Request, room: str = "", show: str = "", status: str = "", user: User = require("editor")):
     ctx = get_context()
     with db_session(ctx.db) as db:
-        q = select(TalkSession).order_by(TalkSession.id.desc())  # type: ignore[union-attr]
+        q = select(TalkSession).order_by(TalkSession.scheduled_start.desc(), TalkSession.id.desc())  # type: ignore[union-attr]
         if room:
             q = q.where(TalkSession.room_id == room)
-        if status:
-            q = q.where(TalkSession.status == status)
-        rows = list(db.exec(q.limit(500)))
-    return _render(request, "sessions.html", user, sessions=rows, room=room, status=status,
-                   statuses=[s.value for s in Status])
+        if status:  # old links: ?status=FAILED
+            show = show or {"FAILED": "failed", "DRAFT_IN_DOCS": "review", "APPROVED": "published"}.get(status, "")
+        rows = list(db.exec(q.limit(1000)))
+    counts = {k: sum(1 for s in rows if matches(s, k)) for k, _ in FILTERS}
+    rows = [s for s in rows if matches(s, show)]
+    return _render(request, "sessions.html", user, sessions=rows, room=room, show=show, filters=FILTERS,
+                   counts=counts)
 
 
 # --- session card / editor ---------------------------------------------------------------------
@@ -115,26 +130,33 @@ def session_view(ctx: Context, s: TalkSession) -> dict[str, Any]:
     segments = []
     if tr:
         audience = {int(k): v for k, v in (llm.get("audience") or {}).items()}
-        audience.update({int(k): v for k, v in (ed.get("audience") or {}).items()})
+        saved = {int(k): v for k, v in (ed.get("audience") or {}).items()}
+        audience.update(saved)
         for i, seg in enumerate(tr.segments):
             segments.append({"i": i, "seg": seg, "who": label(seg.speaker, smap),
-                             "paraphrase": audience.get(i, "")})
+                             "paraphrase": audience.get(i, ""), "paraphrase_saved": i in saved})
     times: dict[str, float] = {}
+    first: dict[str, float] = {}
+    sample: dict[str, str] = {}
     for seg in tr.segments if tr else []:
         times[seg.speaker] = times.get(seg.speaker, 0) + seg.end - seg.start
+        if seg.speaker not in first:
+            first[seg.speaker], sample[seg.speaker] = seg.start, seg.text
     with db_session(ctx.db) as db:
         quotes = list(db.exec(select(Quote).where(Quote.session_id == s.id).order_by(Quote.start)))
         jobs = list(db.exec(select(Job).where(Job.session_id == s.id).order_by(Job.id.desc()).limit(10)))  # type: ignore[union-attr]
         log = list(db.exec(select(AuditLog).where(AuditLog.session_id == s.id).order_by(AuditLog.id.desc())  # type: ignore[union-attr]
                            .limit(30)))
+        actions = set(db.exec(select(AuditLog.action).where(AuditLog.session_id == s.id).distinct()))
     reached = STEP_NAMES.index(s.failed_step) if s.failed_step in STEP_NAMES else None
     status_order = [st for _, st, _ in pl.STEPS]
     done_upto = status_order.index(s.status) if s.status in status_order else (-1 if reached is None else reached - 1)
     if s.status == Status.APPROVED:
         done_upto = len(status_order) - 1
-    timeline = [{"step": n, "state": "done" if i <= done_upto else ("failed" if s.failed_step == n else "todo")}
+    timeline = [{"step": n, "state": "done" if i <= done_upto else ("failed" if s.failed_step == n else
+                 ("active" if i == done_upto + 1 and s.status in PROCESSING else "todo"))}
                 for i, n in enumerate(STEP_NAMES)]
-    return {
+    view = {
         "s": s, "room": ctx.event.room(s.room_id), "tr": tr, "segments": segments, "quotes": quotes, "jobs": jobs,
         "log": log, "timeline": timeline, "llm": llm,
         "summary": ed.get("summary") or llm.get("summary") or [],
@@ -145,7 +167,13 @@ def session_view(ctx: Context, s: TalkSession) -> dict[str, Any]:
         "has_audio": bool(s.archive_path and Path(s.archive_path).exists()),
         "schedule": [e for e in ctx.event.schedule if e.room == s.room_id],
         "start_local": as_aware_utc(s.scheduled_start),
+        "summary_saved": "summary" in ed, "voice_first": first, "voice_sample": sample,
+        "status_view": status_view(s), "processing": s.status in PROCESSING or s.status == Status.RECORDING,
     }
+    view["checklist"] = review_checklist(view, actions) if tr and s.status == Status.DRAFT_IN_DOCS else []
+    view["check_done"] = {i.anchor: i.done for i in view["checklist"]}
+    view["voice_names"] = {lab: f"Voice {i + 1}" for i, lab in enumerate(view["speaker_labels"])}
+    return view
 
 
 def _load(session_id: int) -> TalkSession:
@@ -161,8 +189,15 @@ def session_page(request: Request, session_id: int, user: User = require("editor
     return _render(request, "session.html", user, **session_view(ctx, _load(session_id)))
 
 
-def _back(session_id: int, anchor: str = "") -> RedirectResponse:
-    return RedirectResponse(f"/sessions/{session_id}{anchor}", status_code=303)
+def _back(session_id: int, anchor: str = "", done: str = "") -> RedirectResponse:
+    return RedirectResponse(f"/sessions/{session_id}{'?done=' + done if done else ''}{anchor}", status_code=303)
+
+
+@router.get("/sessions/{session_id}/state")
+def session_state(session_id: int, user: User = require("editor")):
+    """Polled by the session page while a talk is processing: the page reloads when this changes."""
+    s = _load(session_id)
+    return {"status": s.display_status}
 
 
 @router.post("/sessions/{session_id}/retry")
@@ -175,7 +210,7 @@ def retry(session_id: int, user: User = require("editor")):
     update_session(ctx, s.id, status=Status.UPLOADED, failed_step=None, error=None)
     enqueue(ctx, step, session_id=s.id)
     audit(user.email, "session.retry", session_id=s.id, details={"step": step}, engine=ctx.db)
-    return _back(session_id)
+    return _back(session_id, done="retry")
 
 
 @router.post("/sessions/{session_id}/speakers")
@@ -189,12 +224,12 @@ async def set_speakers(request: Request, session_id: int, user: User = require("
             raw = key[4:]
             custom = str(form.get(f"custom_{raw}", "")).strip()
             new = custom or str(value).strip()
-            if new:
+            if new and new != "__other__":
                 smap[raw] = new[:80]
     update_session(ctx, s.id, speaker_map_json=json.dumps(smap))
     audit(user.email, "speakers.mapped", session_id=s.id, details={"map": smap}, engine=ctx.db)
     pl.refresh_after_edit(ctx, s.id)
-    return _back(session_id, "#speakers")
+    return _back(session_id, "#speakers", "speakers")
 
 
 @router.post("/sessions/{session_id}/quotes/{quote_id}/{decision}")
@@ -217,7 +252,10 @@ def review_quote(request: Request, session_id: int, quote_id: int, decision: str
     audit(user.email, f"quote.{q.review}", session_id=session_id, object_type="quote", object_id=quote_id,
           details={"check": q.check, "start": q.start}, engine=ctx.db)
     if request.headers.get("hx-request"):
-        return _render(request, "_quote.html", user, q=q, s=_load(session_id))
+        view = session_view(ctx, _load(session_id))
+        quote = templates.env.get_template("_quote.html").render(q=q, s=view["s"])
+        checklist = templates.env.get_template("_checklist.html").render(checklist=view["checklist"], oob=True)
+        return HTMLResponse(quote + (checklist if view["checklist"] else ""))
     return _back(session_id, "#quotes")
 
 
@@ -237,7 +275,7 @@ def add_quote(session_id: int, text: str = Form(...), user: User = require("edit
         db.refresh(q)
     audit(user.email, "quote.added", session_id=s.id, object_type="quote", object_id=q.id,
           details={"check": c.check}, engine=ctx.db)
-    return _back(session_id, "#quotes")
+    return _back(session_id, "#quotes", "quote")
 
 
 @router.post("/sessions/{session_id}/terms")
@@ -257,7 +295,7 @@ def fix_term(session_id: int, wrong: str = Form(...), right: str = Form(...), ev
     audit(user.email, "term.fixed", session_id=s.id, details={"wrong": wrong, "right": right,
                                                                "glossary": bool(everywhere)}, engine=ctx.db)
     pl.refresh_after_edit(ctx, s.id)
-    return _back(session_id, "#terms")
+    return _back(session_id, "#transcript", "term_glossary" if everywhere and user.can("admin") else "term")
 
 
 def _add_to_glossary(ctx: Context, wrong: str, right: str) -> None:
@@ -292,7 +330,9 @@ async def save_editorial(request: Request, session_id: int, user: User = require
           engine=ctx.db)
     if s.status in (Status.DRAFT_IN_DOCS,):
         pl.step_publish_draft(ctx, s)
-    return _back(session_id, "#summary")
+    if any(k.startswith("paraphrase_") for k in form):
+        return _back(session_id, "#audience", "paraphrases")
+    return _back(session_id, "#summary", "text")
 
 
 @router.post("/sessions/{session_id}/approve")
@@ -301,13 +341,13 @@ def approve(session_id: int, user: User = require("editor")):
         pl.publish_approved(get_context(), session_id, user.email)
     except pl.StepError as e:
         raise HTTPException(400, str(e)) from e
-    return _back(session_id)
+    return _back(session_id, done="approved")
 
 
 @router.post("/sessions/{session_id}/unpublish")
 def unpublish(session_id: int, reason: str = Form(""), user: User = require("editor")):
     pl.unpublish(get_context(), session_id, user.email, reason)
-    return _back(session_id)
+    return _back(session_id, done="unpublished")
 
 
 @router.post("/sessions/{session_id}/consent")
@@ -323,7 +363,7 @@ def set_consent(session_id: int, recording: str = Form(""), ai_processing: str =
     audit(user.email, "consent.changed", session_id=s.id, details={"before": before, "after": new,
                                                                     "note": note[:200]}, engine=ctx.db)
     _rerun_after_consent(ctx, s, before)
-    return _back(session_id)
+    return _back(session_id, done="consent")
 
 
 def _rerun_after_consent(ctx: Context, s: TalkSession, before: dict[str, bool]) -> None:
@@ -357,29 +397,23 @@ def assign_schedule(session_id: int, schedule_key: str = Form(...), user: User =
                    diarization=entry.diarization, speaker_map_json="{}", status=Status.UPLOADED, failed_step=None)
     audit(user.email, "session.assigned", session_id=s.id, details={"schedule_key": entry.key}, engine=ctx.db)
     enqueue(ctx, "normalize", session_id=s.id)
-    return _back(session_id)
+    return _back(session_id, done="assigned")
 
 
 @router.get("/sessions/{session_id}/audio")
-def session_audio(session_id: int, user: User = require("editor")):
+def session_audio(session_id: int, format: str = "", user: User = require("editor")):
     s = _load(session_id)
     if not s.archive_path or not Path(s.archive_path).exists():
         raise HTTPException(404, "audio not available (deleted after the retention period?)")
+    if format == "m4a":
+        from ..pipeline.audio import listen_copy
+
+        out = listen_copy(Path(s.archive_path), get_context().workspace(s.id) / "listen.m4a")
+        return FileResponse(out, media_type="audio/mp4")
     return FileResponse(s.archive_path, media_type="audio/ogg")
 
 
 # --- admin ----------------------------------------------------------------------------------------
-@router.get("/admin", response_class=HTMLResponse)
-def admin_page(request: Request, user: User = require("admin")):
-    ctx = get_context()
-    with db_session(ctx.db) as db:
-        log = list(db.exec(select(AuditLog).order_by(AuditLog.id.desc()).limit(200)))  # type: ignore[union-attr]
-    from .admin_config import people
-
-    return _render(request, "admin.html", user, devices=devices_by_room(ctx), log=log, people=people(ctx.settings),
-                   chain_ok=verify_audit_chain(ctx.db), settings=ctx.settings, hw=ctx.hw)
-
-
 @router.post("/admin/pair", response_class=HTMLResponse)
 def admin_pair(request: Request, room: str = Form(...), user: User = require("admin")):
     ctx = get_context()
@@ -387,13 +421,13 @@ def admin_pair(request: Request, room: str = Form(...), user: User = require("ad
     code = new_pairing_code(ctx, r.id, user.email)
     link = pairing_payload(ctx, code)
     return _render(request, "_pairing.html", user, room=r, code=code, link=link, qr=qr_svg(link),
-                   expires=utcnow() + timedelta(minutes=10))
+                   expires=utcnow() + timedelta(minutes=10), since=utcnow().isoformat())
 
 
 @router.post("/admin/devices/{device_id}/revoke")
 def admin_revoke(device_id: int, user: User = require("admin")):
     revoke_device(get_context(), device_id, user.email)
-    return RedirectResponse("/admin#devices", status_code=303)
+    return RedirectResponse("/admin/rooms?done=revoked", status_code=303)
 
 
 @router.post("/admin/reload")
@@ -401,7 +435,7 @@ def admin_reload(user: User = require("admin")):
     ctx = get_context()
     ctx.reload_event()
     audit(user.email, "config.reloaded", engine=ctx.db)
-    return RedirectResponse("/admin", status_code=303)
+    return RedirectResponse("/admin/hub?done=reload", status_code=303)
 
 
 # --- phone recorder and local Drive files ----------------------------------------------

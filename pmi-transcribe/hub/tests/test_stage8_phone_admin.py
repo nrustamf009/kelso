@@ -105,7 +105,7 @@ def test_rooms_and_people_from_phone(client, ctx):  # noqa: F811
     assert role_for("new.editor@example.org") is None
     client.post("/admin/people", data={"email": "New.Editor@example.org", "role": "editor", "csrf": csrf})
     assert role_for("new.editor@example.org") == "editor"
-    assert "new.editor@example.org" in client.get("/admin").text
+    assert "new.editor@example.org" in client.get("/admin/people").text
     client.post("/admin/people/remove", data={"email": "new.editor@example.org", "csrf": csrf})
     assert role_for("new.editor@example.org") is None
     assert client.post("/admin/people", data={"email": "nope", "csrf": csrf}).status_code == 400
@@ -115,7 +115,7 @@ def test_pairing_offers_share_link_for_any_phone(client, ctx):  # noqa: F811
     tok = login_admin(client)  # htmx sends the CSRF token in a header
     r = client.post("/admin/pair", data={"room": "A"}, headers={"X-CSRF-Token": tok})
     assert r.status_code == 200
-    assert "data-share=" in r.text and "/recorder?pair=" in r.text and "Any phone" in r.text
+    assert "data-share=" in r.text and "/recorder?pair=" in r.text and "Share link to the phone" in r.text
 
 
 def test_admin_pages_are_mobile_friendly(ctx):

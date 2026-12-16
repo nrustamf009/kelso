@@ -235,7 +235,7 @@ def test_failed_step_retry_from_web(client, ctx, tmp_path, monkeypatch):
     s = get_session(ctx, 1)
     assert s.display_status == "FAILED_MERGE"
     csrf = login_admin(client)
-    assert "Retry this step" in client.get(f"/sessions/{s.id}").text
+    assert "Try again" in client.get(f"/sessions/{s.id}").text
     monkeypatch.setitem(steps.STEP_FUNCS, "merge", original)
     assert client.post(f"/sessions/{s.id}/retry", headers={"X-CSRF-Token": csrf}, follow_redirects=False).status_code == 303
     drain(ctx)

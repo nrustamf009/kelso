@@ -20,40 +20,16 @@ def _ctx():
 
 def cmd_doctor(args: argparse.Namespace) -> int:
     from .hardware import detect
+    from .health import run_checks
     from .settings import get_settings
 
     s = get_settings()
-    hw = detect()
-    ok = True
-    print(f"Hardware: {hw.summary()}")
-    print(f"ffmpeg: {shutil.which('ffmpeg') or 'MISSING (brew install ffmpeg / apt install ffmpeg)'}")
-    ok &= bool(shutil.which("ffmpeg"))
-    engine = s.asr_engine if s.asr_engine != "auto" else hw.asr_engine
-    print(f"ASR: engine={engine} model={s.asr_model}")
-    try:
-        import pyannote.audio  # noqa: F401
-
-        diar = "pyannote installed" + ("" if s.hf_token else " (HF_TOKEN not set: needed once to download)")
-    except ImportError:
-        diar = "pyannote NOT installed (diarization falls back to one speaker)"
-    print(f"Diarization: mode={s.diarization}; {diar}")
-    if s.llm_backend == "ollama":
-        import httpx
-
-        try:
-            tags = httpx.get(f"{s.ollama_url}/api/tags", timeout=3).json().get("models", [])
-            names = [t.get("name") for t in tags]
-            have = s.ollama_model in names or f"{s.ollama_model}:latest" in names
-            state = "OK" if have else f"MISSING -> ollama pull {s.ollama_model}"
-            print(f"Ollama: running; model {s.ollama_model}: {state}")
-        except Exception:  # noqa: BLE001
-            print(f"Ollama: NOT reachable at {s.ollama_url} (install from ollama.com, then `ollama serve`)")
-    else:
-        print(f"LLM backend: {s.llm_backend}")
-    print(f"Storage: {s.storage_backend}")
+    checks = run_checks(s, detect())
+    mark = {"ok": "OK  ", "warn": "WARN", "bad": "FAIL", "info": "    "}
+    for c in checks:
+        print(f"{mark[c.level]} {c.name}: {c.detail}" + (f"\n       -> {c.fix}" if c.fix else ""))
     print(f"Data dir: {s.data_dir}")
-    print(f"Paid fallback: {'ENABLED' if s.paid_fallback_enabled else 'off'}")
-    return 0 if ok else 1
+    return 1 if any(c.level == "bad" and c.name.startswith("Audio") for c in checks) else 0
 
 
 def cmd_run(args: argparse.Namespace) -> int:
@@ -142,6 +118,41 @@ def cmd_serve(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_demo(args: argparse.Namespace) -> int:
+    """A hub with DEMO talks in every state (fake ASR/LLM, local files): try the whole flow on a phone."""
+    import os
+
+    from .demo import FIXTURE
+    from .settings import PROJECT_ROOT, get_settings
+
+    root = Path(args.dir).resolve() if args.dir else PROJECT_ROOT / ".demo"
+    if args.reset and root.exists():
+        shutil.rmtree(root)
+    if not (root / "config").exists():
+        shutil.copytree(PROJECT_ROOT / "config", root / "config", ignore=shutil.ignore_patterns(".history"))
+    os.environ.update({"HUB_DATA_DIR": str(root / "data"), "HUB_CONFIG_DIR": str(root / "config"),
+                       "ASR_ENGINE": "fake", "LLM_BACKEND": "fake", "STORAGE_BACKEND": "local",
+                       "DIARIZATION": "auto", "PAID_FALLBACK_ENABLED": "false",
+                       # recordings made in the demo get the sample talk's words and speakers
+                       "FAKE_ASR_SIDECAR": str(FIXTURE.with_suffix(".asr.json")),
+                       "FAKE_DIAR_SIDECAR": str(FIXTURE.with_suffix(".diar.json"))})
+    os.environ.setdefault("HUB_ADMIN_PASSWORD", "demo")
+    if args.port:
+        os.environ["HUB_PORT"] = str(args.port)
+    os.environ.setdefault("HUB_BASE_URL", f"http://localhost:{os.environ.get('HUB_PORT', '8000')}")
+    get_settings.cache_clear()
+    from .demo import seed
+
+    ids = seed(_ctx())
+    port = args.port or get_settings().port
+    print(f"DEMO hub: {len(ids)} new sample talks in {root}" if ids else f"DEMO hub (existing data in {root})")
+    print(f"Open http://localhost:{port} and log in with the password: {os.environ['HUB_ADMIN_PASSWORD']}")
+    print("Phones on the same Wi-Fi: http://<this computer's IP>:" + str(port) + "  (start over: make demo RESET=1)")
+    if args.no_serve:
+        return 0
+    return cmd_serve(argparse.Namespace(host=None, port=args.port, reload=False))
+
+
 def cmd_inbox_poll(args: argparse.Namespace) -> int:
     from .inbox.watcher import poll_once
 
@@ -209,6 +220,13 @@ def main(argv: list[str] | None = None) -> int:
     sv.add_argument("--port", type=int)
     sv.add_argument("--reload", action="store_true")
     sv.set_defaults(fn=cmd_serve)
+
+    dm = sub.add_parser("demo", help="hub with DEMO talks in every state (no models, no Google)")
+    dm.add_argument("--dir", help="where to keep demo data (default .demo/)")
+    dm.add_argument("--port", type=int)
+    dm.add_argument("--reset", action="store_true", help="delete the demo data first")
+    dm.add_argument("--no-serve", action="store_true", help="only create the data")
+    dm.set_defaults(fn=cmd_demo)
 
     sub.add_parser("inbox-poll", help="check Drive Inbox once").set_defaults(fn=cmd_inbox_poll)
     rt = sub.add_parser("retention", help="delete raw audio older than AUDIO_RETENTION_DAYS")

@@ -1,35 +1,62 @@
-<div class="queue small muted">Queue: {% for lane in ['asr','llm','io'] %}{{ lane }} {{ queue.get(lane, 0) }}{% if not loop.last %} · {% endif %}{% endfor %}
-  {% if failed %} · <a class="bad" href="/sessions?status=FAILED">{{ failed|length }} failed</a>{% endif %}
-  {% if unscheduled %} · <a href="/sessions">{{ unscheduled|length }} unscheduled</a>{% endif %}
+{% set todo = counts.review + counts.failed + (counts.unscheduled if user and user.role == 'admin' else 0) %}
+<div class="section-title" style="margin-top:.2rem"><h2>To do</h2>
+  <span class="small muted">{% if busy %}<span class="spinner" style="display:inline-block;vertical-align:-3px"></span> Hub is working on {{ busy }} step{{ 's' if busy != 1 }}{% else %}Hub idle{% endif %}</span></div>
+{% if todo %}
+<div class="todo-grid">
+  {% if counts.review %}<a class="todo tone-warn" href="/sessions?show=review"><span class="n">{{ counts.review }}</span><span class="l">Ready for review</span></a>{% endif %}
+  {% if counts.failed %}<a class="todo tone-bad" href="/sessions?show=failed"><span class="n">{{ counts.failed }}</span><span class="l">Need attention</span></a>{% endif %}
+  {% if counts.unscheduled and user and user.role == 'admin' %}<a class="todo tone-info" href="/sessions?show=unscheduled"><span class="n">{{ counts.unscheduled }}</span><span class="l">Without a talk</span></a>{% endif %}
+  {% if counts.processing %}<a class="todo" href="/sessions?show=processing"><span class="n">{{ counts.processing }}</span><span class="l">Processing</span></a>{% endif %}
 </div>
+{% else %}
+<div class="card all-clear"><span class="menu-icon" style="background:var(--ok-soft);color:var(--ok)">✓</span>
+  <div><b>Nothing waiting for you.</b><br><span class="small muted">{% if total %}{{ counts.published }} published · {{ counts.processing }} processing{% else %}Talks appear here after a room phone records them.{% endif %}</span></div></div>
+{% endif %}
+
+<div class="section-title"><h2>Rooms</h2><span class="small muted">live</span></div>
 <div class="grid">
 {% for r in rooms %}
-  <article class="card room {% if r.recording %}rec{% endif %}">
-    <header class="row between">
+  <article class="card room-card {% if r.recording %}is-rec{% endif %}">
+    <div class="top">
+      <span class="dot {% if r.recording %}rec{% elif r.online %}ok{% else %}off{% endif %}" aria-hidden="true"></span>
       <h2>{{ r.room.name }}</h2>
-      {% if r.recording %}<span class="pill rec">● REC</span>{% elif r.devices|selectattr('online')|list %}<span class="pill ok">online</span>{% else %}<span class="pill off">no device</span>{% endif %}
-    </header>
-    {% if r.current %}
-      <p><b>Now:</b> {{ r.current.title }}<br><span class="muted">{{ r.current.speakers|map(attribute='name')|join(', ') }} · {{ r.current.start.strftime('%H:%M') }}–{{ r.current.end.strftime('%H:%M') }}</span>
-      {% if not r.current.consent.recording %}<br><span class="warn">No recording consent</span>{% endif %}</p>
-    {% elif r.next %}
-      <p class="muted"><b>Next:</b> {{ r.next.title }} · {{ r.next.start.strftime('%a %H:%M') }}</p>
+      {% if r.recording %}<span class="badge tone-rec">● Recording</span>
+      {% elif r.online %}<span class="badge tone-ok">Phone ready</span>
+      {% elif r.devices %}<span class="badge tone-muted">Phone offline</span>
+      {% else %}<span class="badge tone-muted">No phone</span>{% endif %}
+    </div>
+    <div class="now small">
+      {% if r.current %}<span class="muted">Now {{ r.current.start.strftime('%H:%M') }}–{{ r.current.end.strftime('%H:%M') }}</span><br>
+        <span class="t">{{ r.current.title }}</span>
+        {% if not r.current.consent.recording %}<br><span class="warn">No recording consent: audio is kept on the hub only</span>{% endif %}
+      {% elif r.next %}<span class="muted">Next {{ r.next.start.strftime('%a %H:%M') }}</span><br><span class="t">{{ r.next.title }}</span>
+      {% else %}<span class="muted">No more talks scheduled</span>{% endif %}
+    </div>
+    <div class="phones">
+      {% for x in r.devices %}
+      <div class="phone">📱 <b>{{ x.d.name or 'Phone' }}</b>
+        {% if x.online and x.d.is_recording and x.d.last_level_db is none %}<span class="muted">starting…</span>
+        {% elif x.online and x.d.is_recording %}
+          <span class="meter {% if (x.d.last_level_db or -60) > -6 %}hot{% endif %}" title="Sound level {{ '%.0f'|format(x.d.last_level_db or -60) }} dB"><i style="width:{{ [0, [100, ((x.d.last_level_db or -60) + 60) * 100 / 60]|min]|max|int }}%"></i></span>
+          {% if (x.d.last_level_db or -60) < -50 %}<span class="warn">silent?</span>{% endif %}
+        {% elif x.online %}<span class="ok">online</span>{% else %}<span>seen {{ x.d.last_seen_at|ago }}</span>{% endif %}
+        {% if x.d.queue_len %}<span class="warn">· {{ x.d.queue_len }} waiting to upload</span>{% endif %}
+        {% if x.d.battery is not none %}<span{% if x.d.battery < 0.2 %} class="bad"{% endif %}>· 🔋 {{ (x.d.battery*100)|round|int }}%</span>{% endif %}
+      </div>
+      {% else %}
+      <div class="phone">{% if user and user.role == 'admin' %}<a href="/admin/rooms#room-{{ r.room.id }}">Pair a phone for this room →</a>{% else %}No phone paired yet.{% endif %}</div>
+      {% endfor %}
+      {% if r.last_chunk %}<div class="tiny muted" style="margin-top:.2rem">Last upload {{ r.last_chunk|ago }}</div>{% endif %}
+    </div>
+    {% if r.sessions %}
+    <ul class="list">
+      {% for s in r.sessions %}{% set v = sv(s) %}
+      <li><a class="row-link" href="/sessions/{{ s.id }}"><span class="main"><span class="t">{{ s.title }}</span>
+        <span class="s">{{ (s.scheduled_start or s.created_at)|local('%a %H:%M') }}</span></span>
+        <span class="badge tone-{{ v.tone }}">{{ v.label }}</span></a></li>
+      {% endfor %}
+    </ul>
     {% endif %}
-    <ul class="devices small">
-    {% for x in r.devices %}
-      <li>{{ x.d.name }}: {% if x.online %}<span class="ok">online</span>{% else %}<span class="muted">seen {{ x.d.last_seen_at|ago }}</span>{% endif %}
-        {% if x.online and x.d.is_recording %} · level {{ '%.0f'|format(x.d.last_level_db or -99) }} dB
-          <meter min="-60" max="0" low="-45" high="-6" optimum="-20" value="{{ x.d.last_level_db or -60 }}"></meter>{% endif %}
-        {% if x.d.queue_len %} · <span class="warn">{{ x.d.queue_len }} chunk(s) waiting</span>{% endif %}
-        {% if x.d.battery is not none %} · battery {{ (x.d.battery*100)|round|int }}%{% endif %}</li>
-    {% else %}<li class="muted">No paired device. Admin → Pair device.</li>{% endfor %}
-    </ul>
-    <p class="small muted">Last chunk: {{ r.last_chunk|ago }}</p>
-    <ul class="sessions small">
-    {% for s in r.sessions|reverse %}
-      <li><a href="/sessions/{{ s.id }}">{{ s.title|truncate(48) }}</a> <span class="status s-{{ s.status|lower }}">{{ s.display_status }}</span></li>
-    {% endfor %}
-    </ul>
   </article>
 {% endfor %}
 </div>

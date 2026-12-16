@@ -3,6 +3,7 @@
 #   make dev          start the hub on http://<hub>:8000 (web + workers + Inbox watcher)
 #   make test         unit + integration tests (no models, no network)
 #   make e2e          browser test of the phone recorder + Android app uploader vs a real hub (needs Node)
+#   make demo         try it: hub with sample talks in every state, password "demo" (RESET=1 starts over)
 #   make smoke        end-to-end run on the bundled fixture
 #   make bench FILES="a.m4a b.m4a"   ASR speed (RTF) and WER on your own recordings
 
@@ -11,7 +12,7 @@ UV ?= uv
 HUB := hub
 RUN := cd $(HUB) && $(UV) run
 
-.PHONY: setup dev test e2e lint smoke bench doctor run pair fixtures google-login google-e2e retention recorder-install recorder-test recorder-android
+.PHONY: setup dev demo test e2e lint smoke bench doctor run pair fixtures google-login google-e2e retention recorder-install recorder-test recorder-android
 
 setup:
 	@command -v ffmpeg >/dev/null || { echo "ffmpeg missing: macOS 'brew install ffmpeg', Ubuntu 'sudo apt install ffmpeg'"; exit 1; }
@@ -22,6 +23,9 @@ setup:
 
 dev:
 	$(RUN) pmi-transcribe serve
+
+demo:
+	$(RUN) pmi-transcribe demo $(if $(RESET),--reset,)
 
 test:
 	$(RUN) pytest -q -m "not e2e and not real_asr"

@@ -1,71 +1,25 @@
 {% extends "base.html" %}
 {% block title %}Admin · PMI Transcribe{% endblock %}
+{% block page_class %}narrow{% endblock %}
 {% block main %}
-<h1>Admin</h1>
-<nav class="row small" style="margin-bottom:.8rem">
-  <a href="#devices">Rooms &amp; phones</a> · <a href="/admin/schedule">Schedule &amp; consent</a> · <a href="#people">People</a> · <a href="#hub">Hub</a> · <a href="#audit">Audit log</a>
-</nav>
-
-<section class="card" id="devices">
-  <h2>Rooms and recording phones</h2>
-  <p class="small muted">Pair one phone per room. On the phone that will record: open the link (any phone) or scan the
-    QR code with the Android app. From this phone you can send the link with <b>Share</b>.</p>
-  {% for r in event.rooms %}
-  <div class="room-admin">
-    <h3>{{ r.name }} <span class="small muted">code {{ r.id }}</span></h3>
-    <ul class="small">{% for d in devices.get(r.id, []) %}
-      <li>#{{ d.id }} {{ d.name }} · paired {{ d.created_at|local('%m-%d %H:%M') }} · seen {{ d.last_seen_at|ago }}
-        <form method="post" action="/admin/devices/{{ d.id }}/revoke" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}">
-          <button class="link bad" data-confirm="Revoke this phone? It will stop uploading immediately.">revoke</button></form></li>
-    {% else %}<li class="muted">No phones yet.</li>{% endfor %}</ul>
-    <button hx-post="/admin/pair" hx-vals='{"room": "{{ r.id }}"}' hx-target="#pair-{{ r.id }}">Pair a phone</button>
-    <div id="pair-{{ r.id }}"></div>
-  </div>
-  {% endfor %}
-  <details class="room-admin"><summary>Add or rename a room</summary>
-    <form method="post" action="/admin/rooms" class="stack">
-      <input type="hidden" name="csrf" value="{{ csrf }}">
-      <label>Room code (short, e.g. E; an existing code renames that room)<input name="room_id" required maxlength="20"></label>
-      <label>Room name<input name="name" required maxlength="60" placeholder="Room E"></label>
-      <button>Save room</button>
-    </form>
-  </details>
-</section>
-
-<section class="card">
-  <h2>Schedule and consent</h2>
-  <p class="small">{{ event.schedule|length }} talks · {{ event.schedule|selectattr('consent.recording')|list|length }} with recording consent.
-    <a href="/admin/schedule">Edit talks, speakers and consent →</a></p>
-</section>
-
-<section class="card" id="people">
-  <h2>People</h2>
-  <p class="small muted">Editors review and approve documents; admins also manage rooms, phones, schedule and people.
-    They sign in with this Google account.</p>
-  <table class="list small"><tbody>{% for p in people %}<tr><td class="wrap">{{ p.email }}</td><td>{{ p.role }}</td>
-    <td>{% if p.source == '.env' %}<span class="muted">fixed (.env)</span>{% else %}
-      <form method="post" action="/admin/people/remove" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}">
-        <input type="hidden" name="email" value="{{ p.email }}"><button class="link bad" data-confirm="Remove {{ p.email }}?">remove</button></form>{% endif %}</td></tr>
-  {% else %}<tr><td class="muted">Nobody yet.</td></tr>{% endfor %}</tbody></table>
-  <form method="post" action="/admin/people" class="row" style="margin-top:.6rem">
-    <input type="hidden" name="csrf" value="{{ csrf }}">
-    <input type="email" name="email" required placeholder="name@gmail.com" autocomplete="off">
-    <select name="role"><option value="editor">editor</option><option value="admin">admin</option></select>
-    <button>Add</button>
-  </form>
-</section>
-
-<section class="card" id="hub">
-  <h2>Hub</h2>
-  <p class="small">{{ hw.summary() }}<br>Storage: <b>{{ settings.storage_backend }}</b> · ASR: {{ settings.asr_engine }} / {{ settings.asr_model }} ·
-    Diarization: {{ settings.diarization }} · LLM: {{ settings.llm_backend }} {{ settings.ollama_model if settings.llm_backend == 'ollama' else '' }} ·
-    Paid fallback: {{ 'ON' if settings.paid_fallback_enabled else 'off' }} · Audio kept {{ settings.audio_retention_days }} days</p>
-  <form method="post" action="/admin/reload" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="secondary">Reload config files</button></form>
-</section>
-
-<section class="card small" id="audit">
-  <h2>Audit log <span class="{{ 'ok' if chain_ok else 'bad' }}">{{ 'hash chain OK' if chain_ok else 'HASH CHAIN BROKEN' }}</span></h2>
-  <table class="list"><tbody>{% for e in log %}<tr><td>{{ e.ts|local('%m-%d %H:%M:%S') }}</td><td>{{ e.actor }}</td><td>{{ e.action }}</td>
-    <td>{% if e.session_id %}<a href="/sessions/{{ e.session_id }}">#{{ e.session_id }}</a>{% endif %}</td><td>{{ e.object_type }} {{ e.object_id }}</td></tr>{% endfor %}</tbody></table>
-</section>
+<div class="page-head"><h1>Admin</h1><p class="meta">Everything for running the event, from your phone.</p></div>
+{% if problems %}
+<a class="callout tone-{{ 'bad' if problems|selectattr('level', 'equalto', 'bad')|list else 'warn' }}" href="/admin/hub" style="text-decoration:none">
+  <span class="icon">🩺</span><div class="body"><h2>{{ problems|length }} thing{{ 's' if problems|length != 1 }} to check on the hub</h2>
+  <p class="small">{{ problems|map(attribute='name')|join(' · ') }}</p></div></a>
+{% endif %}
+<div class="card flush">
+  <ul class="list">
+    <li><a class="row-link" href="/admin/rooms"><span class="menu-icon">📱</span><span class="main"><span class="t">Rooms and phones</span>
+      <span class="s">{{ n_rooms }} rooms · {{ n_phones }} phone{{ 's' if n_phones != 1 }} paired · pair a phone</span></span><span class="chev">›</span></a></li>
+    <li><a class="row-link" href="/admin/schedule"><span class="menu-icon">📅</span><span class="main"><span class="t">Schedule and consent</span>
+      <span class="s">{{ n_talks }} talks · speakers and their signed consent</span></span><span class="chev">›</span></a></li>
+    <li><a class="row-link" href="/admin/people"><span class="menu-icon">👥</span><span class="main"><span class="t">People</span>
+      <span class="s">{{ n_people }} editor{{ 's' if n_people != 1 }} and admins</span></span><span class="chev">›</span></a></li>
+    <li><a class="row-link" href="/admin/hub"><span class="menu-icon">🩺</span><span class="main"><span class="t">Hub health</span>
+      <span class="s">{% if problems %}{{ problems|length }} to check{% else %}All good{% endif %} · speech to text, summaries, Drive, disk</span></span><span class="chev">›</span></a></li>
+    <li><a class="row-link" href="/admin/audit"><span class="menu-icon">🧾</span><span class="main"><span class="t">Audit log</span>
+      <span class="s">{{ 'Tamper check OK' if chain_ok else 'TAMPER CHECK FAILED' }} · every approval and consent change</span></span><span class="chev">›</span></a></li>
+  </ul>
+</div>
 {% endblock %}

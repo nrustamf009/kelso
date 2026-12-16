@@ -7,8 +7,10 @@ import mimetypes
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
 from ..context import Context, get_context
@@ -67,6 +69,22 @@ def app(ctx: Context | None = None) -> FastAPI:
         if request.headers.get("hx-request"):
             return JSONResponse({"detail": "login required"}, status_code=401, headers={"HX-Redirect": "/login"})
         return RedirectResponse("/login", status_code=303)
+
+    @application.exception_handler(StarletteHTTPException)
+    async def _http_error(request: Request, exc: StarletteHTTPException):
+        """People in a browser get a page with the reason and a way back; the device API and htmx get JSON."""
+        wants_html = "text/html" in request.headers.get("accept", "") and not request.headers.get("hx-request")
+        if not wants_html or request.url.path.startswith("/api/") or exc.status_code < 400:
+            return await http_exception_handler(request, exc)
+        from .web import _render
+
+        detail = exc.detail if isinstance(exc.detail, str) else "Something is not right with this request."
+        title = {403: "Not allowed", 404: "Not found"}.get(exc.status_code, "That didn't work")
+        back = request.headers.get("referer", "")
+        if not back.startswith(str(request.base_url)):
+            back = "/"
+        return _render(request, "error.html", auth.current_user(request), status_code=exc.status_code,
+                       title=title, detail=detail, back=back)
 
     @application.get("/healthz")
     def healthz():

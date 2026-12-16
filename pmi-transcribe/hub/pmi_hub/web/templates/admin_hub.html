@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Hub health · PMI Transcribe{% endblock %}
+{% block page_class %}narrow{% endblock %}
+{% block main %}
+<div class="page-head"><a class="back" href="/admin">‹ Admin</a><h1>Hub health</h1>
+  <p class="meta">The computer that transcribes. Fixes are for the person who set it up (RUNBOOK section A).</p></div>
+<div class="card flush">
+  <ul class="list health">{% for c in checks %}
+    <li class="row-plain"><span class="lvl {{ c.level }}" aria-label="{{ c.level }}">{{ {'ok': '✓', 'warn': '!', 'bad': '✕', 'info': 'i'}[c.level] }}</span>
+      <span class="main"><b>{{ c.name }}</b><br><span class="small">{{ c.detail }}</span>{% if c.fix %}<span class="fix">→ {{ c.fix }}</span>{% endif %}</span></li>
+  {% endfor %}</ul>
+</div>
+<section class="card">
+  <h2>Work queue</h2>
+  <p class="small">Waiting: speech to text {{ queue.get('asr', 0) }} · summaries {{ queue.get('llm', 0) }} · files {{ queue.get('io', 0) }}.
+    Raw audio is deleted after {{ settings.audio_retention_days }} days.</p>
+  <form method="post" action="/admin/reload"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <button class="secondary">Reload config files</button>
+    <span class="hint">After editing files in config/ by hand.</span></form>
+</section>
+{% endblock %}

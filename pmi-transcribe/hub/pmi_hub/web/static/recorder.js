@@ -129,7 +129,7 @@ async function loadMe() {
     sel.appendChild(o);
   }
   const none = document.createElement("option");
-  none.value = ""; none.textContent = "Other / unscheduled (no consent on file)";
+  none.value = ""; none.textContent = "Not in the schedule (no consent on file)";
   sel.appendChild(none);
   onTalkChange();
   $("pair-card").hidden = true; $("rec-card").hidden = false; $("file-card").hidden = false;
@@ -141,7 +141,8 @@ function onTalkChange() {
   $("start").disabled = blocked;
   $("send-file").disabled = blocked || !$("file").files.length;
 }
-function showPair(msg) { $("pair-card").hidden = false; $("rec-card").hidden = true; $("file-card").hidden = true; $("pair-error").textContent = msg || ""; }
+function showPair(msg) { const n = $("net"); n.textContent = "not paired"; n.className = "pill";
+  $("pair-card").hidden = false; $("rec-card").hidden = true; $("file-card").hidden = true; $("pair-error").textContent = msg || ""; }
 
 // ---------- recording ----------
 // A "group" is one talk: normally one recording; after an interruption, the next recording joins the same group.
@@ -192,10 +193,11 @@ async function startRecording(group) {
   meter(media);
   await keepAwake();
   $("start").hidden = true; $("stop").hidden = false; $("clock").hidden = false; $("talk").disabled = true;
-  $("resume-banner").hidden = true;
+  $("resume-banner").hidden = true; $("rec-state").hidden = false; document.body.classList.add("is-recording");
   clearInterval(timer);
   timer = setInterval(() => { $("clock").textContent = fmt((Date.now() - state.group.startedAt) / 1000); }, 500);
   heartbeat();
+  setTimeout(heartbeat, 3000); // first real sound level for the Home page
   return true;
 }
 
@@ -213,6 +215,7 @@ async function interrupted(why) {
   state.interruptions++;
   releaseMic();
   clearInterval(timer);
+  $("rec-state").hidden = true; document.body.classList.remove("is-recording");
   setError(`Recording interrupted (${why}).`);
   if (document.visibilityState === "visible") await resumeRecording();
   else $("resume-banner").hidden = false;
@@ -232,6 +235,7 @@ async function stopRecording() {
   wakeLock = null;
   clearInterval(timer);
   $("start").hidden = false; $("stop").hidden = true; $("talk").disabled = false; $("resume-banner").hidden = true;
+  $("rec-state").hidden = true; document.body.classList.remove("is-recording");
   state.group = null;
   if (group) await finishGroup(group.id);
   heartbeat();
@@ -276,6 +280,7 @@ function meter(stream) {
     let sum = 0; for (const v of data) sum += v * v;
     const db = 20 * Math.log10(Math.sqrt(sum / data.length) || 1e-6);
     state.levelDb = Math.max(-90, db);
+    state.levelPeak = Math.max(state.levelPeak ?? -90, state.levelDb); // loudest since the last heartbeat
     $("level").style.width = `${Math.min(100, Math.max(0, (db + 60) / 60 * 100))}%`;
     requestAnimationFrame(tick);
   };
@@ -374,17 +379,18 @@ async function uploadLoop() {
   }
 }
 
-function setNet(ok) { state.online = ok; const n = $("net"); n.textContent = ok ? "hub connected" : "offline — saving on phone";
+function setNet(ok) { state.online = ok; if (!state.token) return; const n = $("net"); n.textContent = ok ? "● hub connected" : "offline — saving on phone";
   n.className = `pill ${ok ? "ok" : "rec"}`; }
 
 async function heartbeat() {
   if (!state.token) return;
   let battery = null;
   try { const b = await navigator.getBattery?.(); if (b) battery = b.level; } catch (_) { /* n/a */ }
+  const peak = state.levelPeak; state.levelPeak = null;
   try {
     await api("/api/device/heartbeat", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ recording_id: state.rec?.rid || null, last_seq: state.lastSeq >= 0 ? state.lastSeq : null,
-        level_db: recorder ? Math.round(state.levelDb) : null, battery, queue_len: state.waiting, is_recording: !!recorder }) });
+        level_db: recorder && peak != null ? Math.round(peak) : null, battery, queue_len: state.waiting, is_recording: !!recorder }) });
   } catch (_) { /* offline: next beat */ }
 }
 

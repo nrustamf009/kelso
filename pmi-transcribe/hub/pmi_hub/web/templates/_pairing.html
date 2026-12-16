@@ -1,11 +1,15 @@
-<div class="pairing">
+<div class="card pairing" style="box-shadow:none;background:var(--surface-2)">
   <h3>Pair a phone for {{ room.name }}</h3>
-  <div class="qr">{{ qr|safe }}</div>
-  <p>Code: <code class="big">{{ code[:4] }}-{{ code[4:] }}</code> · valid 10 minutes, one phone.</p>
-  <p class="small">On the recording phone: <b>Android app</b> → Scan QR code. <b>Any phone</b> (iPhone too): open this link in the browser:<br>
-    <a href="{{ link }}" target="_blank" rel="noopener" class="pair-link">{{ link }}</a></p>
-  <div class="row share">
-    <button type="button" class="secondary" data-share="{{ link }}" data-share-title="PMI Recorder — {{ room.name }}">Share link</button>
+  <p class="small muted">Valid for 10 minutes, one phone.</p>
+  <div class="btn-row" style="margin:.6rem 0">
+    <button type="button" class="lg" data-share="{{ link }}" data-share-title="PMI Recorder — {{ room.name }}"
+            data-share-text="Open this on the phone that records {{ room.name }}:">Share link to the phone</button>
     <button type="button" class="secondary" data-copy="{{ link }}">Copy link</button>
   </div>
+  <p class="small">Or on the phone: <b>Android app</b> → Scan QR code, or type the code on the recorder page.</p>
+  <div class="qr">{{ qr|safe }}</div>
+  <p class="code" aria-label="Pairing code">{{ code[:4] }}-{{ code[4:] }}</p>
+  <div hx-get="/admin/pair/status?room={{ room.id|urlencode }}&since={{ since|urlencode }}" hx-trigger="load delay:1s, every 2s"
+       hx-swap="innerHTML" aria-live="polite"><p class="wait"><span class="spinner"></span> Waiting for the phone…</p></div>
+  <p class="tiny muted"><a href="{{ link }}" target="_blank" rel="noopener" class="pair-link">{{ link }}</a></p>
 </div>

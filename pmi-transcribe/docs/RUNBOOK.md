@@ -3,6 +3,11 @@
 Everything during the event is done **from phones**: recording (any phone), pairing, schedule and consent, review and
 Approve. Only the one-time hub setup (section A) needs a computer.
 
+**Try it first (5 minutes, any computer):** `make setup LITE=1`, then `make demo` → open the address it prints and
+sign in with the password `demo`. It has sample talks in every state (to review, published, failed, …) and works
+without models or Google: good for training volunteers. Recordings made from a phone in the demo get the sample
+talk's words. `make demo RESET=1` starts over.
+
 ## A. Set up the hub once (≈1 hour, one person)
 
 1. **Computer — any:** Mac (Apple Silicon is fastest), Windows or Linux PC, with or without a graphics card. 16 GB RAM
@@ -24,16 +29,19 @@ Approve. Only the one-time hub setup (section A) needs a computer.
    `tailscale funnel --bg 8000`. It prints `https://<hub>.<tailnet>.ts.net` — put it in `.env` as `HUB_BASE_URL` and as an
    authorized origin of the Google Sign-In client. **Phones need nothing installed**: venue Wi-Fi or mobile data both work.
    (Phone browsers allow the microphone only on https.)
-8. `make doctor` → all OK. `make dev` (Windows: `cd hub`, `uv run pmi-transcribe serve`) → open the address on your phone.
+8. `make doctor` → all OK. `make dev` (Windows: `cd hub`, `uv run pmi-transcribe serve`) → open the address on your phone,
+   sign in, and check **Admin → Hub health**: everything green (it explains how to fix anything that isn't).
 
 ## B. Before the event (from a phone, the week before)
 
 - [ ] Signed consent forms collected (`docs/CONSENT_TEMPLATE.md`).
-- [ ] **Admin → Schedule & consent:** add every talk (room, time, title, speakers "Name (Company)") and tick the
-      4 consent boxes from its form, with a note where the form is. Rooms: Admin → *Add or rename a room*.
+- [ ] **Admin → Schedule and consent → + Add a talk:** title, speakers "Name (Company)", room, time, and tick the
+      4 consent boxes exactly as on the signed form, with a note where the form is. Rooms: Admin → Rooms and phones →
+      *Add or rename a room*.
 - [ ] **Admin → People:** add editors and other admins (their Google emails).
-- [ ] **Pair one phone per room:** Admin → *Pair a phone* → *Share link* → send it to the room's phone (message, email)
-      → open it there. Android phones can scan the QR code with the PMI Recorder app instead.
+- [ ] **Pair one phone per room:** Admin → Rooms and phones → *Pair a phone* → *Share link to the phone* → send it to
+      the room's phone (message, email) → open it there. Your screen shows **✓ Paired** within seconds. Android phones
+      can scan the QR code with the PMI Recorder app instead.
 - [ ] On each room phone, "Add to Home Screen" the recorder page (or install the Android app); 2-minute test recording
       per room appears on the board and gets a Private doc.
 - [ ] Glossary: on any session page, *Fix a term* with "add to glossary" for product names and acronyms.
@@ -51,25 +59,34 @@ Approve. Only the one-time hub setup (section A) needs a computer.
 6. Recorder didn't work? Record with the phone's own voice recorder (iPhone Voice Memos, Android Recorder), then on
    the recorder page: pick the talk → **Upload a recording file**.
 
-**Hub volunteer (phone):** watch the board (each room: recording / level / last part / queue). "seen … ago" growing →
-call the room.
+**Hub volunteer (phone):** keep **Home** open: each room shows *Recording* (red), the sound level, battery and
+anything waiting to upload. "silent?" or "seen … ago" growing → call the room.
 
 ## D. After a talk (editor, on a phone, ≈10 min per talk)
 
-Open the session: fix speaker names → approve/reject quotes (only "verified" quotes can be approved) → fix terms →
-paraphrase audience questions (no names) → **Approve**. The Doc moves to `Approved` (only if the speaker agreed to
-publishing; otherwise it stays in `Private`). A speaker asks to remove it → **Unpublish**.
+**Home → Ready for review** (the Talks tab shows how many wait). Open the talk and follow its checklist:
+
+1. **Who is speaking** — tap ▶ to hear each voice, pick the name (or *Someone else…*), *Save speakers*.
+2. **Summary** — read the AI draft, fix it, *Save summary*.
+3. **Quotes** — *Approve* or *Reject* each; only word-for-word quotes can be approved.
+4. **Audience questions** — rewrite each without names, *Save*.
+
+Misheard word? Transcript → *Fix a misheard word*. Then **Approve and publish**: the document goes to `Approved`
+(only if the speaker agreed to publishing; otherwise the talk says *Private only*). A speaker asks to remove it →
+*Remove from Approved*.
 
 ## E. When something goes wrong
 
 | Symptom | Do this |
 |---|---|
-| Session `FAILED_<STEP>` | Open it, read the error, press **Retry** (steps are safe to repeat). |
+| Anything on the hub | **Admin → Hub health** lists what is wrong and how to fix it. |
+| Talk says *Needs attention* | Open it, read the reason, press **Try again** (steps are safe to repeat). |
 | `FAILED_SUMMARIZE` | On the hub: `ollama serve` running? `ollama list` shows the model? Retry. |
 | No speakers separated | `HF_TOKEN` set and terms accepted? Transcript is still produced (one speaker). |
 | "Microphone blocked" on the phone | The page must be the https Funnel address; allow the microphone in the browser settings. |
-| Phone "unpaired, pair again" | Admin → Pair a phone again. Recorded audio stays on the phone and uploads after pairing. |
-| Talk missing or consent wrong | Admin → Schedule & consent → edit. Already-recorded sessions follow the change. |
+| Phone "unpaired, pair again" | Admin → Rooms and phones → Pair a phone. Recorded audio stays on the phone and uploads after pairing. |
+| Talk missing or consent wrong | Admin → Schedule and consent → edit. Already-recorded talks follow the change. |
+| Recording *Without a talk* | Open it → *Which talk is this?* → pick the talk (admin). |
 | Drive errors | `make google-e2e`; the service account must be *Content manager* on the Shared Drive. |
 | Lost hub disk | Docs and the Opus audio archive are in Drive `Private`; re-install the hub (section A). |
 

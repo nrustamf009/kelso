@@ -1,140 +1,249 @@
 {% extends "base.html" %}
 {% block title %}{{ s.title }} · PMI Transcribe{% endblock %}
+{% block page_class %}narrow{% endblock %}
 {% block main %}
-<p class="small"><a href="/">← Board</a></p>
-<div class="row between">
-  <h1>{{ s.title }}</h1>
-  <span class="status big s-{{ s.status|lower }}">{{ s.display_status }}</span>
-</div>
-<p class="muted">{{ room.name }} · {{ start_local|local('%Y-%m-%d %H:%M') if start_local else 'unscheduled' }} ·
-  {{ s.speakers|map(attribute='name')|join(', ') or 'no speaker set' }}{% if s.duration_s %} · {{ s.duration_s|ts }}{% endif %} · source: {{ s.source }}</p>
-
-<ol class="timeline">{% for t in timeline %}<li class="{{ t.state }}">{{ t.step.replace('_', ' ') }}</li>{% endfor %}</ol>
-{% if s.status == 'FAILED' %}
-  <div class="alert">Step <b>{{ s.failed_step }}</b> failed: {{ s.error }}
-    <form method="post" action="/sessions/{{ s.id }}/retry" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><button>Retry this step</button></form></div>
-{% endif %}
-{% if tr is not none and not tr.words %}<div class="alert">No speech was recognized in this recording. Check the audio (wrong input? muted mixer?) and the device level on the board.</div>{% endif %}
-{% if s.status == 'ARCHIVED_ONLY' %}<div class="alert">No recording consent: audio is archived on the hub only and was not transcribed. An admin can record consent below.</div>{% endif %}
-
-<section class="card">
-  <h2>Consent and documents</h2>
-  <p>Recording: <b>{{ 'yes' if s.consent_recording else 'no' }}</b> · AI processing: <b>{{ 'yes' if s.consent_ai_processing else 'no' }}</b> ·
-     Publish quotes: <b>{{ 'yes' if s.consent_publish_quotes else 'no' }}</b> · Publish full transcript: <b>{{ 'yes' if s.consent_publish_full else 'no' }}</b></p>
-  <p>{% if s.private_url %}<a href="{{ s.private_url }}" target="_blank" rel="noopener">Private doc</a>{% endif %}
-     {% if s.review_url %} · <a href="{{ s.review_url }}" target="_blank" rel="noopener">Review draft</a>{% endif %}
-     {% if s.approved_url %} · <a href="{{ s.approved_url }}" target="_blank" rel="noopener">Approved doc</a> (by {{ s.approved_by }}){% endif %}</p>
-  {% if not s.can_publish %}<p class="warn">No publish consent: documents stay in Private. Approve is disabled.</p>{% endif %}
-  {% if has_audio %}<audio id="player" controls preload="none" src="/sessions/{{ s.id }}/audio"></audio>{% endif %}
-  <div class="row">
-  {% if s.status == 'DRAFT_IN_DOCS' and s.can_publish %}
-    <form method="post" action="/sessions/{{ s.id }}/approve"><input type="hidden" name="csrf" value="{{ csrf }}">
-      <button class="primary" data-confirm="Publish to Approved? Only approved, word-for-word verified quotes are included.">Approve and publish</button></form>
-  {% endif %}
-  {% if s.status == 'APPROVED' %}
-    <form method="post" action="/sessions/{{ s.id }}/unpublish" class="row"><input type="hidden" name="csrf" value="{{ csrf }}">
-      <input name="reason" placeholder="Reason (e.g. speaker request)" maxlength="200">
-      <button class="secondary" data-confirm="Remove the approved document?">Unpublish</button></form>
-  {% endif %}
+{% set v = status_view %}
+<div class="page-head">
+  <a class="back" href="/sessions">‹ Talks</a>
+  <div class="head-row">
+    <h1>{{ s.title }}</h1>
+    <span class="badge big tone-{{ v.tone }}">{{ v.label }}</span>
   </div>
+  <p class="meta">{{ room.name }} · {{ start_local|local('%a %d %b, %H:%M') if start_local else 'not in the schedule' }}
+    {% if s.speakers %} · {{ s.speakers|map(attribute='name')|join(', ') }}{% endif %}{% if s.duration_s %} · {{ s.duration_s|dur }}{% endif %}</p>
+</div>
+
+{# ---------- what to do next ---------- #}
+{% if processing %}
+<section class="callout tone-info" data-poll="/sessions/{{ s.id }}/state" data-status="{{ s.display_status }}">
+  <span class="icon">⏳</span>
+  <div class="body"><h2>{{ 'Recording' if s.status == 'RECORDING' else 'Processing' }}</h2>
+    <p>{{ v.hint }} This page updates by itself.</p>
+    <ol class="progress" aria-label="Progress">{% for t in timeline %}<li class="{{ t.state }}" title="{{ t.step.replace('_', ' ') }}"></li>{% endfor %}</ol>
+  </div>
+</section>
+{% elif s.status == 'FAILED' %}
+<section class="callout tone-bad">
+  <span class="icon">⚠️</span>
+  <div class="body"><h2>Something went wrong</h2>
+    <p>{{ v.hint.split('.')[0] }}: <b>{{ s.error or 'unknown error' }}</b></p>
+    <p class="small">Steps are safe to repeat. If it fails again, an admin can check <b>Admin → Hub health</b>.</p>
+    <form method="post" action="/sessions/{{ s.id }}/retry" class="btn-row"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <button>↻ Try again</button></form>
+    {% if jobs %}<details><summary>Technical details</summary><ul class="history">{% for j in jobs %}<li>{{ j.step }} · {{ j.status }} · attempt {{ j.attempts }}{% if j.error %} · {{ j.error|truncate(160) }}{% endif %}</li>{% endfor %}</ul></details>{% endif %}
+  </div>
+</section>
+{% elif s.status == 'ARCHIVED_ONLY' %}
+<section class="callout tone-muted">
+  <span class="icon">🔒</span>
+  <div class="body"><h2>Audio only</h2><p>{{ v.hint }}</p>
+    {% if user.role == 'admin' %}<p class="small">If the speaker has now signed the consent form, record it under <a href="#details">Details → Consent</a>: the talk is then transcribed.</p>{% endif %}</div>
+</section>
+{% elif s.status == 'APPROVED' %}
+<section class="callout tone-ok">
+  <span class="icon">✅</span>
+  <div class="body"><h2>Published</h2>
+    <p>Approved by {{ s.approved_by }}{% if s.approved_at %} on {{ s.approved_at|local('%a %d %b, %H:%M') }}{% endif %}. Further edits update the published document after you approve again.</p>
+    <div class="btn-row">
+      {% if s.approved_url %}<a class="btn" href="{{ s.approved_url }}" target="_blank" rel="noopener">Open the document</a>{% endif %}
+      <form method="post" action="/sessions/{{ s.id }}/approve" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="secondary" data-confirm="Update the published document with your latest edits?">Approve and publish again</button></form>
+    </div>
+    <details><summary>Remove from Approved</summary>
+      <form method="post" action="/sessions/{{ s.id }}/unpublish" class="stack" style="margin-top:.5rem"><input type="hidden" name="csrf" value="{{ csrf }}">
+        <label>Why? <span class="hint">Kept in the audit log.</span><input name="reason" placeholder="e.g. speaker asked to remove it" maxlength="200"></label>
+        <button class="danger" data-confirm="Remove the approved document? The talk goes back to review.">Unpublish</button></form>
+    </details>
+  </div>
+</section>
+{% elif s.status == 'DRAFT_IN_DOCS' and s.can_publish %}
+<section class="callout tone-warn" id="next">
+  <span class="icon">✍️</span>
+  <div class="body"><h2>Ready for review</h2>
+    <p>About 10 minutes. Then <b>Approve</b> publishes it to the Approved folder.</p>
+    {% include "_checklist.html" %}
+    <form method="post" action="/sessions/{{ s.id }}/approve" class="btn-row"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="lg" data-confirm="Publish to Approved? Only quotes you approved go in.{% if checklist|rejectattr('done')|list %} Some review steps are not done yet.{% endif %}">Approve and publish</button></form>
+  </div>
+</section>
+{% elif s.status == 'DRAFT_IN_DOCS' %}
+<section class="callout tone-muted">
+  <span class="icon">🔒</span>
+  <div class="body"><h2>Private only</h2><p>{{ v.hint }} Editors can still fix names, terms and the summary for the chapter's own records.</p></div>
+</section>
+{% endif %}
+
+{% if not s.schedule_key and user.role == 'admin' and schedule and s.status != 'RECORDING' %}
+<section class="callout tone-info">
+  <span class="icon">📅</span>
+  <div class="body"><h2>Which talk is this?</h2>
+    <p class="small">It was recorded outside the schedule, so nothing is published. Pick the talk: its speakers and consent apply and the recording is processed again.</p>
+    <form method="post" action="/sessions/{{ s.id }}/assign" class="stack"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <select name="schedule_key" aria-label="Talk">{% for e in schedule %}<option value="{{ e.key }}">{{ e.start.strftime('%a %H:%M') }} · {{ e.title }}</option>{% endfor %}</select>
+      <button>Assign and process again</button>
+    </form>
+  </div>
+</section>
+{% endif %}
+{% if tr is not none and not tr.words %}
+<section class="callout tone-warn"><span class="icon">🔇</span><div class="body"><h2>No speech found</h2>
+  <p>Check the audio below. Common causes: wrong input on the phone, a muted mixer, or the phone too far away.</p></div></section>
+{% endif %}
+
+{# ---------- documents ---------- #}
+{% if s.private_url or s.review_url or s.approved_url %}
+<section class="card">
+  <h2>Documents</h2>
+  <div class="docs">
+    {% if s.approved_url %}<a class="doc-link" href="{{ s.approved_url }}" target="_blank" rel="noopener"><span class="i">🟢</span><span class="main"><b>Approved</b><span>Published version</span></span><span class="chev">↗</span></a>{% endif %}
+    {% if s.review_url %}<a class="doc-link" href="{{ s.review_url }}" target="_blank" rel="noopener"><span class="i">📝</span><span class="main"><b>Review draft</b><span>What Approve will publish (marked DRAFT)</span></span><span class="chev">↗</span></a>{% endif %}
+    {% if s.private_url %}<a class="doc-link" href="{{ s.private_url }}" target="_blank" rel="noopener"><span class="i">🔒</span><span class="main"><b>Private</b><span>Full transcript with audience remarks, for the chapter only</span></span><span class="chev">↗</span></a>{% endif %}
+  </div>
+</section>
+{% endif %}
+
+{% if tr %}
+{# ---------- 1. speakers ---------- #}
+<section class="card" id="speakers">
+  <div class="card-head"><div class="title"><span class="step-no {{ 'done' if check_done.get('speakers') }}">{{ '✓' if check_done.get('speakers') else '1' }}</span><h2>Who is speaking</h2></div></div>
+  <p class="small muted">Voices found in the recording, longest first. Tap ▶ to hear one. "Audience" is never quoted and is rewritten without names in published documents.</p>
+  <form method="post" action="/sessions/{{ s.id }}/speakers" class="stack">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    {% for lab in speaker_labels %}{% set cur = s.speaker_map.get(lab) %}
+    <div class="voice">
+      <div class="head"><span class="name">{{ voice_names[lab] }}</span><span class="small muted">{{ speaker_times[lab]|dur }}</span>
+        {% if has_audio %}<button type="button" class="secondary play" data-seek="{{ voice_first[lab] }}" aria-label="Play {{ voice_names[lab] }}">▶ Play</button>{% endif %}</div>
+      <p class="small muted" style="margin:0 0 .5rem">“{{ voice_sample[lab]|truncate(110) }}”</p>
+      <label class="sr-only" for="map_{{ lab }}">Who is {{ voice_names[lab] }}</label>
+      <select id="map_{{ lab }}" name="map_{{ lab }}" data-other="custom_{{ lab }}">
+        {% for c in speaker_choices %}<option {% if cur == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
+        {% if cur and cur not in speaker_choices %}<option selected>{{ cur }}</option>{% endif %}
+        <option value="__other__">Someone else…</option>
+      </select>
+      <input id="custom_{{ lab }}" name="custom_{{ lab }}" placeholder="Their name" maxlength="80" hidden style="margin-top:.5rem">
+    </div>
+    {% endfor %}
+    <button class="primary-action">Save speakers</button>
+  </form>
+</section>
+
+{# ---------- 2. summary ---------- #}
+{% if summary or takeaways or llm.skipped %}
+<section class="card" id="summary">
+  <div class="card-head"><div class="title"><span class="step-no {{ 'done' if check_done.get('summary') }}">{{ '✓' if check_done.get('summary') else '2' }}</span><h2>Summary</h2></div>
+    <span class="badge {{ 'tone-ok' if edited_by else 'tone-muted' }}">{{ 'Edited' if edited_by else ('Not made' if llm.skipped else 'AI draft') }}</span></div>
+  {% if llm.skipped and not summary %}
+    <p class="small muted">No summary: {{ llm.skipped }}.</p>
+  {% else %}
+  <p class="small muted">Written by AI from the transcript: read it, fix anything wrong, then save.</p>
+  <form method="post" action="/sessions/{{ s.id }}/editorial" class="stack">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Summary <span class="hint">Blank line between paragraphs</span><textarea name="summary" rows="7">{{ summary|join('\n\n') }}</textarea></label>
+    <label>Key takeaways <span class="hint">One per line</span><textarea name="takeaways" rows="5">{{ takeaways|join('\n') }}</textarea></label>
+    <button class="primary-action">Save summary</button>
+  </form>
+  {% endif %}
+</section>
+{% endif %}
+
+{# ---------- 3. quotes ---------- #}
+<section class="card" id="quotes">
+  <div class="card-head"><div class="title"><span class="step-no {{ 'done' if check_done.get('quotes') }}">{{ '✓' if check_done.get('quotes') else '3' }}</span><h2>Quotes</h2></div>
+    <span class="small muted">{{ quotes|selectattr('review', 'equalto', 'approved')|list|length }} approved</span></div>
+  {% if not s.consent_publish_quotes %}<p class="small warn">The speaker did not agree to publishing quotes: approved quotes stay in Private.</p>{% endif %}
+  <p class="small muted">Every quote is checked word-for-word against the transcript. Only approved quotes are published.</p>
+  {% for q in quotes %}{% include "_quote.html" %}{% else %}<p class="muted">No quotes yet.</p>{% endfor %}
+  <details class="more"><summary>+ Add a quote</summary>
+    <form method="post" action="/sessions/{{ s.id }}/quotes" class="stack">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label>Exact words <span class="hint">Copy them from the transcript below</span><textarea name="text" rows="3" required maxlength="600"></textarea></label>
+      <button>Add quote</button>
+    </form>
+  </details>
+</section>
+
+{# ---------- 4. audience ---------- #}
+{% set aud = segments|selectattr('who', 'equalto', 'Audience')|list %}
+{% if aud %}
+<section class="card" id="audience">
+  <div class="card-head"><div class="title"><span class="step-no {{ 'done' if check_done.get('audience') }}">{{ '✓' if check_done.get('audience') else '4' }}</span><h2>Audience questions</h2></div></div>
+  <p class="small muted">People in the room did not sign a consent form. Published documents show your short rewrite, without names or details that identify them.</p>
+  <form method="post" action="/sessions/{{ s.id }}/editorial" class="stack">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    {% for x in aud %}
+    <div class="aud-q">
+      <p class="said"><a href="#t={{ x.seg.start|int }}" class="ts seek" data-t="{{ x.seg.start }}">{{ x.seg.start|ts }}</a> {{ x.seg.text }}</p>
+      <label>Rewrite without names {% if not x.paraphrase_saved and x.paraphrase %}<span class="hint">AI suggestion: check it, then save</span>{% endif %}
+        <textarea name="paraphrase_{{ x.i }}" rows="2" maxlength="400" placeholder="e.g. Someone asked how to run a RACI with rotating volunteers.">{{ x.paraphrase }}</textarea></label>
+    </div>
+    {% endfor %}
+    <button class="primary-action">Save audience questions</button>
+  </form>
+</section>
+{% endif %}
+
+{# ---------- transcript ---------- #}
+<section class="card" id="transcript">
+  <div class="card-head"><h2>Transcript</h2><span class="small muted">private view</span></div>
+  <details class="more" id="terms"><summary>Fix a misheard word</summary>
+    <form method="post" action="/sessions/{{ s.id }}/terms" class="stack">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <div class="field-row">
+        <label>Heard as<input name="wrong" placeholder="pim bok" required maxlength="80" autocapitalize="off"></label>
+        <label>Should be<input name="right" placeholder="PMBOK" required maxlength="80" autocapitalize="off"></label>
+      </div>
+      {% if user.role == 'admin' %}<label class="check"><input type="checkbox" name="everywhere" value="1"> Also fix it in future talks (glossary)</label>{% endif %}
+      <button>Fix everywhere in this talk</button>
+    </form>
+    {% if term_fixes %}<p class="small">Fixed in this talk: {% for w, r in term_fixes.items() %}<code>{{ w }} → {{ r }}</code> {% endfor %}</p>{% endif %}
+    {% if tr.replacements %}<p class="small muted">{{ tr.replacements|length }} words were fixed automatically by the glossary.</p>{% endif %}
+  </details>
+  <div class="transcript">
+  {% for x in segments %}
+    <p class="turn {% if x.who == 'Audience' %}aud{% endif %}"><span class="who">{{ x.who }}</span>
+      <a href="#t={{ x.seg.start|int }}" class="ts seek" data-t="{{ x.seg.start }}">{{ x.seg.start|ts }}</a><br>{{ x.seg.text }}</p>
+  {% else %}<p class="muted">Empty.</p>{% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{# ---------- details ---------- #}
+<section class="card" id="details">
+  <h2>Details</h2>
+  <dl class="kv">
+    <dt>Consent</dt><dd class="consent">
+      {% for lab, ok in [('Record', s.consent_recording), ('AI', s.consent_ai_processing), ('Quotes', s.consent_publish_quotes), ('Full text', s.consent_publish_full)] %}
+      <span class="badge {{ 'tone-ok' if ok else 'tone-muted' }}">{{ '✓' if ok else '✕' }} {{ lab }}</span>{% endfor %}</dd>
+    <dt>Recorded by</dt><dd>{{ {'device': 'Room phone', 'inbox': 'Drive Inbox file', 'cli': 'Hub command line', 'demo': 'DEMO sample'}.get(s.source, s.source) }}</dd>
+    {% if s.duration_s %}<dt>Length</dt><dd>{{ s.duration_s|ts }}</dd>{% endif %}
+  </dl>
   {% if user.role == 'admin' %}
-  <details><summary>Admin: change consent</summary>
+  <details class="more"><summary>Change consent</summary>
     <form method="post" action="/sessions/{{ s.id }}/consent" class="stack">
       <input type="hidden" name="csrf" value="{{ csrf }}">
-      <label><input type="checkbox" name="recording" value="1" {% if s.consent_recording %}checked{% endif %}> Recording</label>
-      <label><input type="checkbox" name="ai_processing" value="1" {% if s.consent_ai_processing %}checked{% endif %}> AI processing (summary, quotes)</label>
-      <label><input type="checkbox" name="publish_quotes" value="1" {% if s.consent_publish_quotes %}checked{% endif %}> Publish quotes</label>
-      <label><input type="checkbox" name="publish_full" value="1" {% if s.consent_publish_full %}checked{% endif %}> Publish full transcript</label>
-      <input name="note" placeholder="Where is the signed consent? (e.g. form #12)" maxlength="200" required>
+      <div class="check-list">
+        <label class="check"><input type="checkbox" name="recording" value="1" {% if s.consent_recording %}checked{% endif %}> 1. Record</label>
+        <label class="check"><input type="checkbox" name="ai_processing" value="1" {% if s.consent_ai_processing %}checked{% endif %}> 2. AI processing (summary, quotes)</label>
+        <label class="check"><input type="checkbox" name="publish_quotes" value="1" {% if s.consent_publish_quotes %}checked{% endif %}> 3. Publish quotes</label>
+        <label class="check"><input type="checkbox" name="publish_full" value="1" {% if s.consent_publish_full %}checked{% endif %}> 4. Publish summary and transcript</label>
+      </div>
+      <label>Where is the signed form? <span class="hint">Required, kept in the audit log</span><input name="note" placeholder="e.g. form #12" maxlength="200" required></label>
       <button>Save consent</button>
     </form>
   </details>
-  {% if not s.schedule_key and schedule %}
-  <details open><summary>Admin: this recording is unscheduled — assign it to a talk</summary>
-    <form method="post" action="/sessions/{{ s.id }}/assign" class="row">
-      <input type="hidden" name="csrf" value="{{ csrf }}">
-      <select name="schedule_key">{% for e in schedule %}<option value="{{ e.key }}">{{ e.start.strftime('%a %H:%M') }} · {{ e.title }}</option>{% endfor %}</select>
-      <button>Assign and reprocess</button>
-    </form>
+  {% endif %}
+  <details class="more"><summary>History</summary>
+    <ul class="history">{% for e in log %}<li>{{ e.ts|local('%a %H:%M') }} · {{ e.action.replace('.', ' ').replace('_', ' ') }} · <span class="muted">{{ e.actor }}</span></li>{% else %}<li>Nothing yet.</li>{% endfor %}</ul>
   </details>
-  {% endif %}
-  {% endif %}
 </section>
 
-{% if tr %}
-<section class="card" id="speakers">
-  <h2>Speakers</h2>
-  <p class="small muted">Voices found by diarization, longest first. Pick who each voice is. "Audience" is never quoted and is paraphrased in published documents.</p>
-  <form method="post" action="/sessions/{{ s.id }}/speakers" class="stack">
-    <input type="hidden" name="csrf" value="{{ csrf }}">
-    {% for lab in speaker_labels %}
-    <div class="row"><code>{{ lab }}</code> <span class="muted small">{{ speaker_times[lab]|ts }}</span>
-      <select name="map_{{ lab }}">
-        {% for c in speaker_choices %}<option {% if s.speaker_map.get(lab) == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
-        {% if s.speaker_map.get(lab) and s.speaker_map.get(lab) not in speaker_choices %}<option selected>{{ s.speaker_map.get(lab) }}</option>{% endif %}
-      </select>
-      <input name="custom_{{ lab }}" placeholder="or type a name" maxlength="80"></div>
-    {% endfor %}
-    <button>Save speakers</button>
-  </form>
-</section>
-
-<section class="card" id="summary">
-  <h2>Summary and takeaways <span class="small muted">{% if llm.skipped %}(not generated: {{ llm.skipped }}){% elif edited_by %}(edited by {{ edited_by }}){% else %}(AI draft){% endif %}</span></h2>
-  {% if summary or takeaways %}
-  <form method="post" action="/sessions/{{ s.id }}/editorial" class="stack">
-    <input type="hidden" name="csrf" value="{{ csrf }}">
-    <label>Summary (blank line between paragraphs)<textarea name="summary" rows="8">{{ summary|join('\n\n') }}</textarea></label>
-    <label>Key takeaways (one per line)<textarea name="takeaways" rows="6">{{ takeaways|join('\n') }}</textarea></label>
-    <button>Save text</button>
-  </form>
-  {% endif %}
-</section>
-
-<section class="card" id="quotes">
-  <h2>Quotes</h2>
-  <p class="small muted">Only quotes found word-for-word in the transcript can be approved. Approved quotes go into the published document.</p>
-  <ul class="quotes">{% for q in quotes %}{% include "_quote.html" %}{% else %}<li class="muted">No quotes.</li>{% endfor %}</ul>
-  <form method="post" action="/sessions/{{ s.id }}/quotes" class="row">
-    <input type="hidden" name="csrf" value="{{ csrf }}">
-    <input name="text" placeholder="Paste exact words from the transcript to add a quote" size="60" required maxlength="600">
-    <button>Add quote</button>
-  </form>
-</section>
-
-<section class="card" id="terms">
-  <h2>Fix a term</h2>
-  <form method="post" action="/sessions/{{ s.id }}/terms" class="row">
-    <input type="hidden" name="csrf" value="{{ csrf }}">
-    <input name="wrong" placeholder="heard as (e.g. pim bok)" required maxlength="80">
-    <input name="right" placeholder="correct (e.g. PMBOK)" required maxlength="80">
-    {% if user.role == 'admin' %}<label class="small"><input type="checkbox" name="everywhere" value="1"> add to glossary</label>{% endif %}
-    <button>Apply</button>
-  </form>
-  {% if term_fixes %}<p class="small">This session: {% for w, r in term_fixes.items() %}<code>{{ w }} → {{ r }}</code> {% endfor %}</p>{% endif %}
-  {% if tr.replacements %}<details><summary class="small">{{ tr.replacements|length }} automatic corrections</summary>
-    <ul class="small">{% for r in tr.replacements %}<li>[{{ r.start|ts }}] {{ r.original }} → {{ r.replacement }}</li>{% endfor %}</ul></details>{% endif %}
-</section>
-
-<section class="card" id="transcript">
-  <h2>Transcript <span class="small muted">(private view: audience remarks verbatim)</span></h2>
-  <form method="post" action="/sessions/{{ s.id }}/editorial">
-  <input type="hidden" name="csrf" value="{{ csrf }}">
-  <div class="transcript">
-  {% for x in segments %}
-    <p class="{% if x.who == 'Audience' %}aud{% endif %}"><b>{{ x.who }}</b> <a href="#t={{ x.seg.start|int }}" class="seek" data-t="{{ x.seg.start }}">[{{ x.seg.start|ts }}]</a> {{ x.seg.text }}
-    {% if x.who == 'Audience' %}<br><label class="small">Published as paraphrase (no names):
-      <input name="paraphrase_{{ x.i }}" value="{{ x.paraphrase }}" size="70" maxlength="400" placeholder="e.g. Someone asked how to run a RACI with rotating volunteers."></label>{% endif %}</p>
-  {% endfor %}
-  </div>
-  {% if segments|selectattr('who', 'equalto', 'Audience')|list %}<button>Save paraphrases</button>{% endif %}
-  </form>
-</section>
+{% if has_audio %}
+<div class="player-bar">
+  <span class="lbl">🎧</span>
+  <audio id="player" controls preload="none">
+    <source src="/sessions/{{ s.id }}/audio" type="audio/ogg; codecs=opus">
+    <source src="/sessions/{{ s.id }}/audio?format=m4a" type="audio/mp4">
+  </audio>
+</div>
 {% endif %}
-
-<section class="card small">
-  <h2>History</h2>
-  <ul>{% for e in log %}<li>{{ e.ts|local('%m-%d %H:%M') }} · {{ e.actor }} · {{ e.action }}</li>{% endfor %}</ul>
-  {% if jobs %}<details><summary>Jobs</summary><ul>{% for j in jobs %}<li>{{ j.step }} · {{ j.status }} · attempts {{ j.attempts }}{% if j.error %} · {{ j.error|truncate(120) }}{% endif %}</li>{% endfor %}</ul></details>{% endif %}
-</section>
 {% endblock %}

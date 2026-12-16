@@ -1,28 +1,34 @@
 {% extends "base.html" %}
-{% block title %}Log in · PMI Transcribe{% endblock %}
+{% block title %}Sign in · PMI Transcribe{% endblock %}
 {% block main %}
-<section class="card narrow">
-  <h1>Log in</h1>
-  {% if error %}<p class="alert">{{ error }}</p>{% endif %}
+<div class="login-wrap">
+<section class="card login">
+  <img class="logo" src="/static/icon-192.png" alt="">
+  <h1>Sign in</h1>
+  <p class="muted">{{ event.name }}</p>
+  {% if error %}<div class="callout tone-bad" role="alert" style="text-align:left"><span class="icon">⚠️</span><div class="body">{{ error }}</div></div>{% endif %}
   {% if client_id %}
     <script src="https://accounts.google.com/gsi/client" async></script>
     <div id="g_id_onload" data-client_id="{{ client_id }}" data-login_uri="{{ base_url }}/auth/google" data-ux_mode="redirect"
          data-auto_prompt="false"></div>
-    <div class="g_id_signin" data-type="standard" data-text="signin_with" data-shape="rectangular"></div>
-    <p class="muted">Only people on the hub's allowlist can log in.</p>
-  {% else %}
-    <p class="muted">Google Sign-In is not configured yet (see scripts/setup_google.md, part C).</p>
+    <div class="g_id_signin" data-type="standard" data-size="large" data-text="signin_with" data-shape="pill"></div>
+    <p class="small muted">For editors and admins of the chapter. Ask an admin to add your Google account.</p>
+  {% elif not password_enabled %}
+    <p class="small muted">Sign-in is not set up yet: see scripts/setup_google.md, part C.</p>
   {% endif %}
   {% if password_enabled %}
+  {% if client_id %}<hr>{% endif %}
   <details {% if not client_id %}open{% endif %}>
-    <summary>Local admin password</summary>
-    <form method="post" action="/auth/password">
+    <summary class="small muted" style="cursor:pointer">Hub admin password</summary>
+    <form method="post" action="/auth/password" class="stack" style="margin-top:.6rem">
       <input type="hidden" name="csrf" value="{{ csrf }}">
-      <label>Password <input type="password" name="password" autocomplete="current-password" required></label>
-      <button>Log in</button>
+      <label>Password<input type="password" name="password" autocomplete="current-password" required></label>
+      <button class="block lg">Sign in</button>
     </form>
   </details>
   {% endif %}
-  <p class="muted small">Recording a room? Open the <a href="/recorder">phone recorder</a> (or the Android app) with the pairing link an admin shared with you.</p>
+  <hr>
+  <p class="small">Recording a room? Open the link the admin sent to your phone, or the <a href="/recorder">phone recorder</a>.</p>
 </section>
+</div>
 {% endblock %}

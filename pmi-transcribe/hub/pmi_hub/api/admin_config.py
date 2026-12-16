@@ -119,7 +119,7 @@ def schedule_save(request: Request, original_key: str = Form(""), room: str = Fo
             _rerun_after_consent(ctx, s, s_before)
         elif s.status == Status.DRAFT_IN_DOCS:
             enqueue(ctx, "publish_draft", session_id=s.id)  # new title/speakers in the draft docs
-    return RedirectResponse("/admin/schedule", status_code=303)
+    return RedirectResponse("/admin/schedule?done=talk", status_code=303)
 
 
 @router.post("/admin/schedule/delete")
@@ -134,7 +134,7 @@ def schedule_delete(key: str = Form(...), user: User = require("admin")):
     ctx.reload_event()
     audit(user.email, "schedule.deleted", object_type="talk", object_id=key, details={"title": gone.title},
           engine=ctx.db)
-    return RedirectResponse("/admin/schedule", status_code=303)
+    return RedirectResponse("/admin/schedule?done=talk_deleted", status_code=303)
 
 
 @router.post("/admin/rooms")
@@ -146,7 +146,7 @@ def room_save(room_id: str = Form(...), name: str = Form(...), user: User = requ
         raise HTTPException(400, str(e)) from e
     ctx.reload_event()
     audit(user.email, "room.saved", object_type="room", object_id=r.id, details={"name": r.name}, engine=ctx.db)
-    return RedirectResponse("/admin#devices", status_code=303)
+    return RedirectResponse("/admin/rooms?done=room", status_code=303)
 
 
 @router.post("/admin/people")
@@ -161,7 +161,7 @@ def people_add(email: str = Form(...), role: str = Form("editor"), user: User = 
         db.add(p)
         db.commit()
     audit(user.email, "person.saved", object_type="person", object_id=e, details={"role": role}, engine=ctx.db)
-    return RedirectResponse("/admin#people", status_code=303)
+    return RedirectResponse("/admin/people?done=person", status_code=303)
 
 
 @router.post("/admin/people/remove")
@@ -176,7 +176,7 @@ def people_remove(email: str = Form(...), user: User = require("admin")):
             db.delete(p)
             db.commit()
     audit(user.email, "person.removed", object_type="person", object_id=e, engine=ctx.db)
-    return RedirectResponse("/admin#people", status_code=303)
+    return RedirectResponse("/admin/people?done=person_removed", status_code=303)
 
 
 def people(ctx_settings) -> list[dict[str, str]]:
@@ -188,3 +188,88 @@ def people(ctx_settings) -> list[dict[str, str]]:
     seen |= {p.email for p in rows}
     out += [{"email": e, "role": "editor", "source": ".env"} for e in sorted(ctx_settings.editors) if e not in seen]
     return out
+
+
+# --- admin pages (one screen each, phone first) ---------------------------------------------------
+def _health(ctx):
+    from ..health import run_checks
+
+    return run_checks(ctx.settings, ctx.hw)
+
+
+@router.get("/admin", response_class=HTMLResponse)
+def admin_home(request: Request, user: User = require("admin")):
+    from ..db.engine import verify_audit_chain
+    from .devices import devices_by_room
+
+    ctx = get_context()
+    devs = devices_by_room(ctx)
+    checks = _health(ctx)
+    return _render(request, "admin.html", user, n_rooms=len(ctx.event.rooms),
+                   n_phones=sum(len(v) for v in devs.values()), n_talks=len(ctx.event.schedule),
+                   n_people=len(people(ctx.settings)), problems=[c for c in checks if c.level in ("bad", "warn")],
+                   chain_ok=verify_audit_chain(ctx.db))
+
+
+@router.get("/admin/rooms", response_class=HTMLResponse)
+def admin_rooms(request: Request, user: User = require("admin")):
+    from .devices import devices_by_room
+
+    ctx = get_context()
+    return _render(request, "admin_rooms.html", user, devices=devices_by_room(ctx),
+                   https=ctx.settings.base_url.startswith("https://"), base_url=ctx.settings.base_url)
+
+
+@router.get("/admin/pair/status", response_class=HTMLResponse)
+def pair_status(request: Request, room: str, since: str, user: User = require("admin")):
+    """Polled while a pairing code is shown: tells the admin when the phone has paired."""
+    from datetime import datetime
+
+    from ..db.models import Device, aware
+
+    ctx = get_context()
+    t0 = datetime.fromisoformat(since)
+    with db_session(ctx.db) as db:
+        devs = [d for d in db.exec(select(Device).where(Device.room_id == room, Device.revoked_at.is_(None)))  # type: ignore[union-attr]
+                if aware(d.created_at) >= t0]
+    # 286 tells htmx to stop polling
+    if devs:
+        return HTMLResponse(f'<p class="badge big tone-ok" role="status">✓ Paired: {_esc(devs[-1].name)}. '
+                            'It can record now.</p>', status_code=286)
+    from ..db.models import utcnow
+    from .devices import PAIRING_TTL
+
+    if utcnow() > aware(t0) + PAIRING_TTL:
+        return HTMLResponse('<p class="small warn">The code expired. Tap Pair a phone again.</p>', status_code=286)
+    return HTMLResponse('<p class="wait"><span class="spinner"></span> Waiting for the phone…</p>')
+
+
+def _esc(text: str) -> str:
+    import html
+
+    return html.escape(text or "phone")
+
+
+@router.get("/admin/people", response_class=HTMLResponse)
+def admin_people(request: Request, user: User = require("admin")):
+    return _render(request, "admin_people.html", user, people=people(get_context().settings))
+
+
+@router.get("/admin/hub", response_class=HTMLResponse)
+def admin_hub(request: Request, user: User = require("admin")):
+    ctx = get_context()
+    from ..jobs.queue import queue_counts
+
+    return _render(request, "admin_hub.html", user, checks=_health(ctx), settings=ctx.settings,
+                   queue=queue_counts(ctx))
+
+
+@router.get("/admin/audit", response_class=HTMLResponse)
+def admin_audit(request: Request, user: User = require("admin")):
+    from ..db.engine import verify_audit_chain
+    from ..db.models import AuditLog
+
+    ctx = get_context()
+    with db_session(ctx.db) as db:
+        log = list(db.exec(select(AuditLog).order_by(AuditLog.id.desc()).limit(300)))  # type: ignore[union-attr]
+    return _render(request, "admin_audit.html", user, log=log, chain_ok=verify_audit_chain(ctx.db))

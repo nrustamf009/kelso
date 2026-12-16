@@ -100,6 +100,18 @@ def archive_opus(src: Path, out: Path, bitrate: str = "32k") -> Path:
     return out
 
 
+def listen_copy(src: Path, out: Path) -> Path:
+    """AAC copy for listening in the browser (iPhone Safari does not play every Ogg/Opus file). Cached."""
+    if out.exists() and out.stat().st_mtime >= src.stat().st_mtime:
+        return out
+    ffmpeg = require_ffmpeg()
+    tmp = out.with_suffix(".tmp.m4a")
+    _run([ffmpeg, "-y", "-hide_banner", "-loglevel", "error", "-i", str(src), "-vn", "-ac", "1",
+          "-c:a", "aac", "-b:a", "48k", "-movflags", "+faststart", str(tmp)])
+    tmp.replace(out)
+    return out
+
+
 def load_wav_16k(path: Path) -> np.ndarray:
     """Decode to float32 mono 16 kHz (via ffmpeg, so any format works)."""
     ffmpeg = require_ffmpeg()

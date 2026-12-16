@@ -16,7 +16,7 @@ from ..db.engine import audit, db_session
 from ..db.models import Chunk, Recording, TalkSession, utcnow
 
 log = logging.getLogger(__name__)
-AUDIO_GLOBS = ("source.*", "audio16k.wav", "archive.opus")
+AUDIO_GLOBS = ("source.*", "audio16k.wav", "archive.opus", "listen.m4a")
 
 
 def _aware(dt: datetime) -> datetime:

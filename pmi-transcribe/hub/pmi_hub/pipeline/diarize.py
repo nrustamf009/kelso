@@ -9,6 +9,7 @@ from __future__ import annotations
 import gc
 import json
 import logging
+import os
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -52,7 +53,8 @@ class SidecarDiarizer(Diarizer):
     name = "sidecar"
 
     def diarize(self, wav: Path, *, num_speakers: int | None = None) -> list[Turn]:
-        for cand in (wav.with_suffix(".diar.json"), wav.parent / "source.diar.json"):
+        fallback = os.environ.get("FAKE_DIAR_SIDECAR")  # demo + browser tests
+        for cand in (wav.with_suffix(".diar.json"), wav.parent / "source.diar.json", Path(fallback or "/nonexistent")):
             if cand.exists():
                 return [Turn(float(s), float(e), str(sp)) for s, e, sp in json.loads(cand.read_text())["turns"]]
         return SingleSpeakerDiarizer().diarize(wav)
