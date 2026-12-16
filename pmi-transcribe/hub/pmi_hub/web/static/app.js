@@ -40,7 +40,7 @@ document.addEventListener("click", (ev) => {
 }, true);
 
 function copyText(text, btn) {
-  const done = () => { const old = btn.textContent; btn.textContent = "Copied ✓"; setTimeout(() => { btn.textContent = old; }, 1500); };
+  const done = () => { const old = btn.innerHTML; btn.textContent = "Copied"; setTimeout(() => { btn.innerHTML = old; }, 1500); };
   if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, () => window.prompt("Copy this link:", text));
   else window.prompt("Copy this link:", text);
 }

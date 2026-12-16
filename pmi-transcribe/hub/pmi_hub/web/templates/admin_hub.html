@@ -2,12 +2,12 @@
 {% block title %}Hub health · PMI Transcribe{% endblock %}
 {% block page_class %}narrow{% endblock %}
 {% block main %}
-<div class="page-head"><a class="back" href="/admin">‹ Admin</a><h1>Hub health</h1>
+<div class="page-head"><a class="back" href="/admin">{{ icon('chevron-left', 16) }}Admin</a><h1>Hub health</h1>
   <p class="meta">The computer that transcribes. Fixes are for the person who set it up (RUNBOOK section A).</p></div>
 <div class="card flush">
   <ul class="list health">{% for c in checks %}
-    <li class="row-plain"><span class="lvl {{ c.level }}" aria-label="{{ c.level }}">{{ {'ok': '✓', 'warn': '!', 'bad': '✕', 'info': 'i'}[c.level] }}</span>
-      <span class="main"><b>{{ c.name }}</b><br><span class="small">{{ c.detail }}</span>{% if c.fix %}<span class="fix">→ {{ c.fix }}</span>{% endif %}</span></li>
+    <li class="row-plain"><span class="lvl {{ c.level }}" aria-label="{{ c.level }}">{{ icon({'ok': 'check', 'warn': 'alert', 'bad': 'x', 'info': 'info'}[c.level]) if c.level in ('ok', 'bad') else ('!' if c.level == 'warn' else 'i') }}</span>
+      <span class="main"><b>{{ c.name }}</b><br><span class="small">{{ c.detail }}</span>{% if c.fix %}<span class="fix">{{ c.fix }}</span>{% endif %}</span></li>
   {% endfor %}</ul>
 </div>
 <section class="card">

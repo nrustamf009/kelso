@@ -2,9 +2,9 @@
 {% block title %}{{ 'Edit' if key else 'Add' }} a talk · PMI Transcribe{% endblock %}
 {% block page_class %}narrow{% endblock %}
 {% block main %}
-<div class="page-head"><a class="back" href="/admin/schedule">‹ Schedule</a><h1>{{ 'Edit talk' if key else 'Add a talk' }}</h1></div>
-{% if error %}<div class="callout tone-bad" role="alert"><span class="icon">⚠️</span><div class="body"><b>{{ error }}</b></div></div>{% endif %}
-{% if sessions %}<div class="callout tone-info"><span class="icon">🎙️</span><div class="body"><b>Already recorded.</b>
+<div class="page-head"><a class="back" href="/admin/schedule">{{ icon('chevron-left', 16) }}Schedule</a><h1>{{ 'Edit talk' if key else 'Add a talk' }}</h1></div>
+{% if error %}<div class="callout tone-bad" role="alert">{{ icon('alert') }}<div class="body"><b>{{ error }}</b></div></div>{% endif %}
+{% if sessions %}<div class="callout tone-info">{{ icon('mic') }}<div class="body"><b>Already recorded.</b>
   <p class="small">Your changes also apply to {% for s in sessions %}<a href="/sessions/{{ s.id }}">this recording{% if sessions|length > 1 %} #{{ loop.index }}{% endif %}</a>{{ ', ' if not loop.last }}{% endfor %}.</p></div></div>{% endif %}
 <form method="post" action="/admin/schedule/save" class="stack">
   <input type="hidden" name="csrf" value="{{ csrf }}">

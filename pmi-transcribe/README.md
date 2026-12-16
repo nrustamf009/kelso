@@ -25,6 +25,11 @@ phones can open from anywhere.
 <img src="docs/screenshots/recorder.png" width="190" alt="The phone recorder">
 <img src="docs/screenshots/pair.png" width="190" alt="Pairing a room phone">
 </p>
+<p><img src="docs/screenshots/desktop-review.png" width="780" alt="Reviewing a talk on a laptop"></p>
+
+**One link for everyone.** Editors and admins open the same hub address at the same time from any phone or laptop, each
+signed in with their own Google account; room phones each get their own pairing link. *Add to Home Screen* installs the
+hub and the recorder as apps (no app store, $0). Tested with 12 people working at once.
 
 ## Quick start
 
@@ -34,7 +39,7 @@ make demo         # try it: sample talks in every state, password "demo" (no mod
 make smoke        # whole pipeline on the bundled synthetic talk (fake ASR/LLM, dry-run Drive)
 make dev          # hub on http://localhost:8000 (board, sessions, editor, admin, phone recorder)
 make test         # 72 tests, no models or network needed
-make e2e          # browser: whole product on two phones, phone recorder, Android uploader (Node 22.18+, Playwright)
+make e2e          # browser: whole product on two phones, 12 people at once, phone recorder, Android uploader (Playwright)
 make recorder-test  # Android app: unit tests + typecheck
 ```
 
@@ -54,7 +59,7 @@ pyannote, Google Drive). Then `make doctor` and `make bench FILES="talk1.m4a tal
 
 ## Status
 
-Stages 0–9 (8: phones-only operation, 9: interface and whole-product test) are implemented and tested with synthetic data. Not yet done on real hardware: Whisper/pyannote/
+Stages 0–10 (8: phones-only operation, 9: interface and whole-product test, 10: minimal design, many people, install as an app) are implemented and tested with synthetic data. Not yet done on real hardware: Whisper/pyannote/
 Ollama runs and the ASR benchmark on the chapter's recordings, the Google Workspace setup, and the 6-hour test on an
 Android phone and a recording test in iPhone Safari — see [docs/PILOT_PLAN.md](docs/PILOT_PLAN.md) and the open points marked **owner** in
 [docs/DECISIONS.md](docs/DECISIONS.md).

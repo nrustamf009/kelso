@@ -3,26 +3,28 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0b5cad">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#161616" media="(prefers-color-scheme: dark)">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="PMI Recorder">
   <title>PMI Recorder</title>
   <link rel="manifest" href="/static/recorder.webmanifest">
-  <link rel="apple-touch-icon" href="/static/icon-192.png">
-  <link rel="icon" href="/static/icon-192.png">
+  <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+  <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
+  <link rel="preload" href="/static/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/static/app.css">
   <script src="/static/recorder.js" defer></script>
 </head>
 <body class="rec-body">
 <header class="app-bar">
-  <span class="brand"><img src="/static/icon-192.png" alt=""><span class="names"><span>PMI Recorder</span>
+  <span class="brand"><img src="/static/logo.svg" alt=""><span class="names"><span class="product">PMI Recorder</span>
     <span class="event" id="event-name">{{ event.name }}</span></span></span>
   <span class="spacer"></span>
   <span id="net" class="pill">…</span>
 </header>
 <main class="rec-ui" data-pair="{{ pair }}">
-  <div id="insecure-warning" class="callout tone-bad" hidden><span class="icon">🔐</span><div class="body">
+  <div id="insecure-warning" class="callout tone-bad" hidden>{{ icon('lock') }}<div class="body">
     <b>The microphone is blocked on this address.</b>
     <p class="small">Open the hub's <b>https://</b> address instead (ask the admin: RUNBOOK, Tailscale Funnel).</p></div></div>
 
@@ -40,11 +42,11 @@
 
   <section class="card" id="rec-card" hidden>
     <div class="room-line"><h1 id="room-name">Room</h1><button id="unpair" class="ghost small">Unpair</button></div>
-    <div id="resume-banner" class="callout tone-warn" hidden style="margin-top:.6rem"><span class="icon">⏸️</span><div class="body">
+    <div id="resume-banner" class="callout tone-warn" hidden style="margin-top:.6rem">{{ icon('pause') }}<div class="body">
       <h2>Recording paused</h2>
       <p class="small">The screen locked, a call came in, or the page was closed. Continue: the parts are joined into one talk.</p>
       <div class="btn-row">
-        <button id="resume" class="solid-danger">● Continue recording</button>
+        <button id="resume" class="solid-danger">Continue recording</button>
         <button id="finish" class="secondary">It's over: upload</button>
       </div></div>
     </div>
@@ -59,14 +61,14 @@
       <div id="rec-state" class="rec-state" hidden><span class="rec-dot"></span> Recording — keep this screen on</div>
     </div>
     <div class="level" title="Sound level" role="meter" aria-label="Sound level"><div id="level"></div></div>
-    <p class="small muted center" style="margin:0">The green bar moves when people speak.</p>
+    <p class="tiny muted center" style="margin:0">The bar moves when people speak.</p>
     <div class="stats" aria-live="polite">
       <div><b id="n-rec">0</b><span>saved on phone</span></div>
       <div><b id="n-up">0</b><span>uploaded</span></div>
       <div><b id="n-wait">0</b><span>waiting</span></div>
     </div>
     <p id="last-error" class="bad small" role="alert"></p>
-    <details class="tips" id="tips">
+    <details class="tips more" id="tips">
       <summary>Tips for a good recording</summary>
       <ul class="small">
         <li><b>Keep this page on screen.</b> Phones stop browser microphones when the screen locks or you switch apps. Plug in the charger and turn on Do Not Disturb.</li>

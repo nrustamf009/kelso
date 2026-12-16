@@ -5,21 +5,21 @@
 <div class="page-head"><h1>Admin</h1><p class="meta">Everything for running the event, from your phone.</p></div>
 {% if problems %}
 <a class="callout tone-{{ 'bad' if problems|selectattr('level', 'equalto', 'bad')|list else 'warn' }}" href="/admin/hub" style="text-decoration:none">
-  <span class="icon">🩺</span><div class="body"><h2>{{ problems|length }} thing{{ 's' if problems|length != 1 }} to check on the hub</h2>
+  {{ icon('activity') }}<div class="body"><h2>{{ problems|length }} thing{{ 's' if problems|length != 1 }} to check on the hub</h2>
   <p class="small">{{ problems|map(attribute='name')|join(' · ') }}</p></div></a>
 {% endif %}
 <div class="card flush">
   <ul class="list">
-    <li><a class="row-link" href="/admin/rooms"><span class="menu-icon">📱</span><span class="main"><span class="t">Rooms and phones</span>
-      <span class="s">{{ n_rooms }} rooms · {{ n_phones }} phone{{ 's' if n_phones != 1 }} paired · pair a phone</span></span><span class="chev">›</span></a></li>
-    <li><a class="row-link" href="/admin/schedule"><span class="menu-icon">📅</span><span class="main"><span class="t">Schedule and consent</span>
-      <span class="s">{{ n_talks }} talks · speakers and their signed consent</span></span><span class="chev">›</span></a></li>
-    <li><a class="row-link" href="/admin/people"><span class="menu-icon">👥</span><span class="main"><span class="t">People</span>
-      <span class="s">{{ n_people }} editor{{ 's' if n_people != 1 }} and admins</span></span><span class="chev">›</span></a></li>
-    <li><a class="row-link" href="/admin/hub"><span class="menu-icon">🩺</span><span class="main"><span class="t">Hub health</span>
-      <span class="s">{% if problems %}{{ problems|length }} to check{% else %}All good{% endif %} · speech to text, summaries, Drive, disk</span></span><span class="chev">›</span></a></li>
-    <li><a class="row-link" href="/admin/audit"><span class="menu-icon">🧾</span><span class="main"><span class="t">Audit log</span>
-      <span class="s">{{ 'Tamper check OK' if chain_ok else 'TAMPER CHECK FAILED' }} · every approval and consent change</span></span><span class="chev">›</span></a></li>
+    <li><a class="row-link" href="/admin/rooms"><span class="lead-icon">{{ icon('phone', 18) }}</span><span class="main"><span class="t">Rooms and phones</span>
+      <span class="s">{{ n_rooms }} rooms · {{ n_phones }} phone{{ 's' if n_phones != 1 }} paired · pair a phone</span></span>{{ icon('chevron-right', 16, 'chev') }}</a></li>
+    <li><a class="row-link" href="/admin/schedule"><span class="lead-icon">{{ icon('calendar', 18) }}</span><span class="main"><span class="t">Schedule and consent</span>
+      <span class="s">{{ n_talks }} talks · speakers and their signed consent</span></span>{{ icon('chevron-right', 16, 'chev') }}</a></li>
+    <li><a class="row-link" href="/admin/people"><span class="lead-icon">{{ icon('users', 18) }}</span><span class="main"><span class="t">People</span>
+      <span class="s">{{ n_people }} editor{{ 's' if n_people != 1 }} and admins</span></span>{{ icon('chevron-right', 16, 'chev') }}</a></li>
+    <li><a class="row-link" href="/admin/hub"><span class="lead-icon">{{ icon('activity', 18) }}</span><span class="main"><span class="t">Hub health</span>
+      <span class="s">{% if problems %}{{ problems|length }} to check{% else %}All good{% endif %} · speech to text, summaries, Drive, disk</span></span>{{ icon('chevron-right', 16, 'chev') }}</a></li>
+    <li><a class="row-link" href="/admin/audit"><span class="lead-icon">{{ icon('file', 18) }}</span><span class="main"><span class="t">Audit log</span>
+      <span class="s">{{ 'Tamper check OK' if chain_ok else 'TAMPER CHECK FAILED' }} · every approval and consent change</span></span>{{ icon('chevron-right', 16, 'chev') }}</a></li>
   </ul>
 </div>
 {% endblock %}

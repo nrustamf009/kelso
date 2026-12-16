@@ -2,9 +2,9 @@
 {% block title %}Audit log · PMI Transcribe{% endblock %}
 {% block page_class %}narrow{% endblock %}
 {% block main %}
-<div class="page-head"><a class="back" href="/admin">‹ Admin</a><h1>Audit log</h1>
+<div class="page-head"><a class="back" href="/admin">{{ icon('chevron-left', 16) }}Admin</a><h1>Audit log</h1>
   <p class="meta">Every approval, consent change and setting. Entries can't be edited or deleted.</p></div>
-<div class="callout tone-{{ 'ok' if chain_ok else 'bad' }}"><span class="icon">{{ '🔗' if chain_ok else '⚠️' }}</span>
+<div class="callout tone-{{ 'ok' if chain_ok else 'bad' }}">{{ icon('check' if chain_ok else 'alert') }}
   <div class="body"><b>{{ 'Tamper check OK' if chain_ok else 'Tamper check FAILED: the log was changed outside the hub.' }}</b>
   <p class="small">Each entry is chained to the one before it (hash chain).</p></div></div>
 <div class="card">

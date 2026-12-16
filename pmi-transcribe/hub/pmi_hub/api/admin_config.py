@@ -234,7 +234,9 @@ def pair_status(request: Request, room: str, since: str, user: User = require("a
                 if aware(d.created_at) >= t0]
     # 286 tells htmx to stop polling
     if devs:
-        return HTMLResponse(f'<p class="badge big tone-ok" role="status">✓ Paired: {_esc(devs[-1].name)}. '
+        from .icons import icon
+
+        return HTMLResponse(f'<p class="paired" role="status">{icon("check", 18)} Paired: {_esc(devs[-1].name)}. '
                             'It can record now.</p>', status_code=286)
     from ..db.models import utcnow
     from .devices import PAIRING_TTL

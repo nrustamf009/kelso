@@ -3,11 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0b5cad">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#161616" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Transcribe">
   <title>{% block title %}PMI Transcribe{% endblock %}</title>
-  <link rel="icon" href="/static/icon-192.png">
-  <link rel="apple-touch-icon" href="/static/icon-192.png">
+  <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
   <link rel="manifest" href="/static/hub.webmanifest">
+  <link rel="preload" href="/static/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/static/app.css">
   <script src="/static/htmx-2.0.11.min.js" defer></script>
   <script src="/static/htmx-ext-sse-2.2.4.min.js" defer></script>
@@ -15,35 +20,30 @@
 </head>
 <body hx-headers='{"X-CSRF-Token": "{{ csrf }}"}'>
   <header class="app-bar">
-    <a class="brand" href="/"><img src="/static/icon-192.png" alt=""><span class="names"><span>PMI Transcribe</span>
+    <a class="brand" href="/"><img src="/static/logo.svg" alt=""><span class="names"><span class="product">PMI Transcribe</span>
       <span class="event">{{ event.name }}</span></span></a>
     <span class="spacer"></span>
     {% if user %}
     {% set here = request.url.path if request else '' %}
     <nav class="tabs" aria-label="Main">
-      <a href="/" {% if here == '/' %}aria-current="page"{% endif %}>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
-        <span>Home</span></a>
-      <a href="/sessions" {% if here.startswith('/sessions') %}aria-current="page"{% endif %}>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>
-        <span>Talks</span>{% if nav_todo %}<span class="count" aria-label="{{ nav_todo }} to do">{{ nav_todo }}</span>{% endif %}</a>
+      <a href="/" {% if here == '/' %}aria-current="page"{% endif %}>{{ icon('home') }}<span>Home</span></a>
+      <a href="/sessions" {% if here.startswith('/sessions') %}aria-current="page"{% endif %}>{{ icon('list') }}<span>Talks</span>{% if nav_todo %}<span class="count" aria-label="{{ nav_todo }} to do">{{ nav_todo }}</span>{% endif %}</a>
       {% if user.role == 'admin' %}
-      <a href="/admin" {% if here.startswith('/admin') %}aria-current="page"{% endif %}>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
-        <span>Admin</span></a>
+      <a href="/admin" {% if here.startswith('/admin') %}aria-current="page"{% endif %}>{{ icon('settings') }}<span>Admin</span></a>
       {% endif %}
     </nav>
     <details class="account">
-      <summary aria-label="Account">{{ (user.email or '?')[:1]|upper }}</summary>
+      <summary aria-label="Account"><span class="avatar">{{ (user.email or '?')[:1]|upper }}</span>
+        <span class="who"><b>{{ user.email }}</b><span>{{ 'Admin' if user.role == 'admin' else 'Editor' }}</span></span></summary>
       <div class="menu">
         <p class="small"><b>{{ user.email }}</b><br><span class="muted">{{ 'Admin' if user.role == 'admin' else 'Editor' }}</span></p>
         <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}">
-          <button class="secondary block">Log out</button></form>
+          <button class="ghost block">{{ icon('logout', 17) }} Log out</button></form>
       </div>
     </details>
     {% endif %}
   </header>
   <main class="page {% block page_class %}{% endblock %}">{% block main %}{% endblock %}</main>
-  {% if flash %}<div class="toast {{ flash.tone }}" role="status">{{ flash.text }}</div>{% endif %}
+  {% if flash %}<div class="toast {{ flash.tone }}" role="status">{% if flash.tone != 'bad' %}{{ icon('check', 16) }}{% endif %}{{ flash.text }}</div>{% endif %}
 </body>
 </html>

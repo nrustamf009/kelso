@@ -2,8 +2,8 @@
 {% block title %}Schedule · PMI Transcribe{% endblock %}
 {% block page_class %}narrow{% endblock %}
 {% block main %}
-<div class="page-head"><a class="back" href="/admin">‹ Admin</a>
-  <div class="head-row"><h1>Schedule and consent</h1><a class="btn" href="/admin/schedule/edit">+ Add a talk</a></div>
+<div class="page-head"><a class="back" href="/admin">{{ icon('chevron-left', 16) }}Admin</a>
+  <div class="head-row"><h1>Schedule and consent</h1><a class="btn" href="/admin/schedule/edit">{{ icon('plus', 16) }} Add a talk</a></div>
   <p class="meta">Consent comes from each speaker's signed form. Changes also apply to talks already recorded.</p></div>
 {% for day, talks in days.items() %}
 <h2 class="talk-day">{{ day }}</h2>
@@ -15,11 +15,11 @@
       <span class="s">{{ e.speakers|map(attribute='name')|join(', ') or 'No speakers listed' }}</span>
       <span class="consent" style="margin-top:.35rem">
       {% for lab, ok in [('Record', e.consent.recording), ('AI', e.consent.ai_processing), ('Quotes', e.consent.publish_quotes), ('Full text', e.consent.publish_full)] %}
-        <span class="badge {{ 'tone-ok' if ok else 'tone-muted' }}">{{ '✓' if ok else '✕' }} {{ lab }}</span>{% endfor %}</span></span>
-    <span class="chev">›</span></a></li>
+        <span class="badge has-icon {{ 'tone-ok' if ok else '' }}">{{ icon('check' if ok else 'x') }} {{ lab }}</span>{% endfor %}</span></span>
+    {{ icon('chevron-right', 16, 'chev') }}</a></li>
 {% endfor %}
 </ul></div>
 {% else %}
-<div class="card empty"><div class="big">📅</div><p><b>No talks yet.</b></p><p><a class="btn" href="/admin/schedule/edit">Add the first talk</a></p></div>
+<div class="card empty"><div class="glyph">{{ icon('calendar') }}</div><p><b>No talks yet.</b></p><p><a class="btn" href="/admin/schedule/edit">Add the first talk</a></p></div>
 {% endfor %}
 {% endblock %}

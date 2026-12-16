@@ -1,4 +1,4 @@
 <ul class="checklist" id="checklist"{% if oob %} hx-swap-oob="true"{% endif %}>{% for i in checklist %}
-  <li class="{{ 'done' if i.done }}"><a href="#{{ i.anchor }}"><span class="tick">{{ '✓' if i.done else loop.index }}</span>
-    <span class="what"><b>{{ i.title }}</b><span>{{ i.detail }}</span></span></a></li>{% endfor %}
+  <li class="{{ 'done' if i.done }}"><a href="#{{ i.anchor }}"><span class="tick">{{ icon('check') if i.done else loop.index }}</span>
+    <span class="what"><b>{{ i.title }}</b><span>{{ i.detail }}</span></span>{{ icon('chevron-right', 16, 'go') }}</a></li>{% endfor %}
 </ul>

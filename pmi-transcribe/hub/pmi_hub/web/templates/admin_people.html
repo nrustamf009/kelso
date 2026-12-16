@@ -2,7 +2,7 @@
 {% block title %}People · PMI Transcribe{% endblock %}
 {% block page_class %}narrow{% endblock %}
 {% block main %}
-<div class="page-head"><a class="back" href="/admin">‹ Admin</a><h1>People</h1>
+<div class="page-head"><a class="back" href="/admin">{{ icon('chevron-left', 16) }}Admin</a><h1>People</h1>
   <p class="meta"><b>Editors</b> review talks and approve them. <b>Admins</b> also manage rooms, phones, the schedule and people.
     Everyone signs in with their Google account.</p></div>
 <section class="card">
@@ -12,15 +12,15 @@
     <label>Google account email<input type="email" name="email" required placeholder="name@gmail.com" autocomplete="off" autocapitalize="off" inputmode="email"></label>
     <fieldset><legend class="small">Role</legend>
       <div class="check-list">
-        <label class="check"><input type="radio" name="role" value="editor" checked> Editor <span class="hint" style="margin:0">— reviews and approves talks</span></label>
-        <label class="check"><input type="radio" name="role" value="admin"> Admin <span class="hint" style="margin:0">— everything</span></label>
+        <label class="check"><input type="radio" name="role" value="editor" checked> Editor <span class="hint" style="margin:0">· reviews and approves talks</span></label>
+        <label class="check"><input type="radio" name="role" value="admin"> Admin <span class="hint" style="margin:0">· everything</span></label>
       </div></fieldset>
     <button class="primary-action">Add</button>
   </form>
 </section>
 <div class="card flush">
   <ul class="list">{% for p in people %}
-    <li class="row-plain"><span class="menu-icon" style="width:34px;height:34px;font-size:.9rem">{{ p.email[:1]|upper }}</span>
+    <li class="row-plain"><span class="avatar" style="background:var(--press);color:var(--fg)">{{ p.email[:1]|upper }}</span>
       <span class="main"><b>{{ p.email }}</b><br><span class="small muted">{{ p.role|capitalize }}{% if p.source == '.env' %} · set in the hub's .env file{% endif %}</span></span>
       {% if p.source != '.env' and p.email != user.email %}
       <form method="post" action="/admin/people/remove"><input type="hidden" name="csrf" value="{{ csrf }}">

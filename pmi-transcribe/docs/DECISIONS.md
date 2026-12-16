@@ -136,7 +136,7 @@ Newest first within each section. "SPEC" = `docs/SPEC.md`. Anything marked **own
   Pairing shows **✓ Paired** as soon as the phone uses the code (polled; htmx stops polling with HTTP 286).
 - **Hub health** (`health.py`) is shared by `make doctor` and Admin → Hub health: each check has a level and a fix in
   plain words, so a volunteer can tell the person who set up the hub what to do.
-- **Bottom tab bar on phones**, top bar on computers; light and dark themes (`prefers-color-scheme`); 44 px tap targets;
+- **Bottom tab bar on phones**, top bar on computers (stage 10: sidebar on wide screens); light and dark themes (`prefers-color-scheme`); 44 px tap targets;
   every field labelled (checked by the browser journey test). No build step: one CSS file, one small JS file.
 - **Saved messages** come from `?done=<key>` on the redirect, mapped to fixed texts (`ui.FLASH`): nothing from the URL
   is shown, so it can't be used to inject text. Errors from forms show a page with the reason and *Go back*; the
@@ -152,7 +152,31 @@ Newest first within each section. "SPEC" = `docs/SPEC.md`. Anything marked **own
   under 32 px or pages wider than the screen. It found and fixed a false "silent?" alarm at the start of a recording
   (the phone now reports the loudest level since its last heartbeat).
 
-## 6. Environment notes (build session)
+## 6. Visual design, many people, install as an app (stage 10)
+
+- **Quiet, neutral look** (owner: "more professional, minimal, like the best AI apps; it looks cartoonish"). Black
+  primary buttons, white/grey surfaces, hairline borders, one typeface; colour only for status (a small dot in a
+  neutral pill) and for the red record button. No emoji anywhere in the hub: line icons drawn for the project
+  (`api/icons.py`, inline SVG, `currentColor`). New monochrome logo (`static/logo.svg`, PNG icons rendered from it).
+- **Inter** (SIL Open Font License, `static/fonts/`, Latin subset, 48 KB) is served by the hub itself, so every phone
+  shows the same type and no font CDN is contacted. Licence file next to it.
+- **Desktop: left sidebar** (Home, Talks, Admin, account at the bottom), like the chat apps people know; tablets get a
+  top bar, phones keep the bottom tab bar. Same HTML, CSS only. Dark mode follows the phone.
+- **One link, many people.** The hub is an ordinary web server: every editor and admin opens the same address and
+  signs in with their own Google account; each room phone has its own pairing link. SQLite runs in WAL mode (many
+  readers, one writer at a time, 10 s busy timeout), so parallel work is safe; when two editors change the same field,
+  the later save wins and both are in the audit log. `tests/test_stage10_many_people_e2e.py` signs in 12 browsers
+  at once (phones and laptops), opens every main page and decides the same quotes in parallel: no errors, p95 well
+  under a second on a laptop, audit chain intact. One hub serves one chapter (one event config); another chapter runs
+  its own hub.
+- **"Can it be an app?" Yes, as an installable web app (PWA), at $0.** Both the hub (`/`) and the recorder
+  (`/recorder`) have a manifest and icons: *Add to Home Screen* (iPhone Safari: Share → Add to Home Screen; Android
+  Chrome: Install app) gives an icon and a full-screen window with no browser bar. Store apps were not built: the
+  Apple developer account costs USD 99 a year and Google Play USD 25 once, which the $0 rule excludes, and a store app
+  would add a release process for volunteers. The Android recorder app (stage 6) stays as an APK for side-loading.
+  **Owner:** if the chapter wants store listings later, wrapping the same pages (e.g. Capacitor) is the cheapest path.
+
+## 7. Environment notes (build session)
 
 - The requested new repository `pmi-transcribe` could not be created from the build session (GitHub API 403 for the
   integration). The project lives in the `pmi-transcribe/` folder of the working repository on branch

@@ -379,7 +379,7 @@ async function uploadLoop() {
   }
 }
 
-function setNet(ok) { state.online = ok; if (!state.token) return; const n = $("net"); n.textContent = ok ? "● hub connected" : "offline — saving on phone";
+function setNet(ok) { state.online = ok; if (!state.token) return; const n = $("net"); n.textContent = ok ? "Connected" : "Offline · saving on phone";
   n.className = `pill ${ok ? "ok" : "rec"}`; }
 
 async function heartbeat() {

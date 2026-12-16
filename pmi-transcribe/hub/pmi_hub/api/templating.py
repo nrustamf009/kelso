@@ -6,6 +6,7 @@ from pathlib import Path
 from fastapi.templating import Jinja2Templates
 
 from ..pipeline.transcript import fmt_ts
+from .icons import icon
 from .ui import status_view
 
 WEB = Path(__file__).resolve().parents[1] / "web"
@@ -51,6 +52,7 @@ templates.env.filters["ts"] = fmt_ts
 templates.env.filters["local"] = local_time
 templates.env.filters["ago"] = ago
 templates.env.globals["sv"] = status_view
+templates.env.globals["icon"] = icon
 
 
 def room_name(room_id: str) -> str:

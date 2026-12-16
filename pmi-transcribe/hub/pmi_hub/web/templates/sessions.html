@@ -2,7 +2,7 @@
 {% block title %}Talks · PMI Transcribe{% endblock %}
 {% block main %}
 <div class="page-head head-row">
-  <h1>Talks</h1>
+  <div><h1>Talks</h1><p class="meta">Every recording, newest first.</p></div>
   <form method="get" class="row" style="gap:.4rem">
     {% if show %}<input type="hidden" name="show" value="{{ show }}">{% endif %}
     <label class="sr-only" for="room">Room</label>
@@ -25,13 +25,13 @@
       <span class="main"><span class="t">{{ s.title }}</span>
         <span class="s">{{ s.room_id|roomname }} · {{ (s.scheduled_start or s.created_at)|local('%a %d %b, %H:%M') }}{% if not s.schedule_key %} · <span class="warn">no talk assigned</span>{% endif %}</span></span>
       <span class="badge tone-{{ v.tone }}">{{ v.label }}</span>
-      <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+      {{ icon('chevron-right', 16, 'chev hide-phone') }}
     </a></li>
   {% endfor %}
   </ul>
 </div>
 {% else %}
-<div class="card empty"><div class="big">🎙️</div>
+<div class="card empty"><div class="glyph">{{ icon('mic') }}</div>
   {% if show %}<p>No talks here.</p><p><a href="/sessions">Show all talks</a></p>
   {% else %}<p><b>No talks yet.</b></p><p class="small">They appear here when a room phone finishes a recording.</p>{% endif %}</div>
 {% endif %}

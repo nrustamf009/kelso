@@ -1,15 +1,15 @@
 <div class="quote q-{{ q.review }}" id="quote-{{ q.id }}">
   <blockquote>“{{ q.text }}”</blockquote>
-  <div class="by">— {{ q.speaker }}
-    {% if q.start is not none %}<a href="#t={{ q.start|int }}" class="ts seek" data-t="{{ q.start }}">▶ {{ q.start|ts }}</a>{% endif %}
-    {% if q.check == 'verified' %}<span class="badge tone-ok">✓ word-for-word</span>
+  <div class="by"><span>{{ q.speaker }}</span>
+    {% if q.start is not none %}<a href="#t={{ q.start|int }}" class="ts seek" data-t="{{ q.start }}">{{ icon('play') }}{{ q.start|ts }}</a>{% endif %}
+    {% if q.check == 'verified' %}<span class="badge has-icon tone-ok">{{ icon('check') }} Word-for-word</span>
     {% else %}<span class="badge tone-warn">Not exact ({{ q.score }})</span>{% endif %}
     {% if q.review == 'approved' %}<span class="badge tone-ok">Approved</span>{% elif q.review == 'rejected' %}<span class="badge tone-bad">Rejected</span>{% endif %}
   </div>
   {% if q.check != 'verified' %}<p class="small warn" style="margin:.4rem 0 0">The words differ from the transcript. Listen, then add the exact words as a new quote.</p>{% endif %}
   <div class="btn-row">
-    {% if q.check == 'verified' and q.review != 'approved' %}<button hx-post="/sessions/{{ s.id }}/quotes/{{ q.id }}/approve" hx-target="#quote-{{ q.id }}" hx-swap="outerHTML">✓ Approve</button>{% endif %}
-    {% if q.review != 'rejected' %}<button class="danger" hx-post="/sessions/{{ s.id }}/quotes/{{ q.id }}/reject" hx-target="#quote-{{ q.id }}" hx-swap="outerHTML">✕ Reject</button>{% endif %}
+    {% if q.check == 'verified' and q.review != 'approved' %}<button hx-post="/sessions/{{ s.id }}/quotes/{{ q.id }}/approve" hx-target="#quote-{{ q.id }}" hx-swap="outerHTML">{{ icon('check', 16) }} Approve</button>{% endif %}
+    {% if q.review != 'rejected' %}<button class="danger" hx-post="/sessions/{{ s.id }}/quotes/{{ q.id }}/reject" hx-target="#quote-{{ q.id }}" hx-swap="outerHTML">{{ icon('x', 16) }} Reject</button>{% endif %}
     {% if q.review != 'pending' %}<button class="ghost" hx-post="/sessions/{{ s.id }}/quotes/{{ q.id }}/reset" hx-target="#quote-{{ q.id }}" hx-swap="outerHTML">Undo</button>{% endif %}
   </div>
 </div>

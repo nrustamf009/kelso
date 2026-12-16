@@ -1,10 +1,10 @@
-<div class="card pairing" style="box-shadow:none;background:var(--surface-2)">
+<div class="card pairing">
   <h3>Pair a phone for {{ room.name }}</h3>
   <p class="small muted">Valid for 10 minutes, one phone.</p>
   <div class="btn-row" style="margin:.6rem 0">
     <button type="button" class="lg" data-share="{{ link }}" data-share-title="PMI Recorder — {{ room.name }}"
-            data-share-text="Open this on the phone that records {{ room.name }}:">Share link to the phone</button>
-    <button type="button" class="secondary" data-copy="{{ link }}">Copy link</button>
+            data-share-text="Open this on the phone that records {{ room.name }}:">{{ icon('share', 17) }} Share link to the phone</button>
+    <button type="button" class="secondary" data-copy="{{ link }}">{{ icon('copy', 17) }} Copy link</button>
   </div>
   <p class="small">Or on the phone: <b>Android app</b> → Scan QR code, or type the code on the recorder page.</p>
   <div class="qr">{{ qr|safe }}</div>

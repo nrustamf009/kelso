@@ -38,7 +38,9 @@ talk's words. `make demo RESET=1` starts over.
 - [ ] **Admin → Schedule and consent → + Add a talk:** title, speakers "Name (Company)", room, time, and tick the
       4 consent boxes exactly as on the signed form, with a note where the form is. Rooms: Admin → Rooms and phones →
       *Add or rename a room*.
-- [ ] **Admin → People:** add editors and other admins (their Google emails).
+- [ ] **Admin → People:** add editors and other admins (their Google emails). Send them the hub's address: everyone uses
+      the same link at the same time, each with their own sign-in. Tip: open it once and *Add to Home Screen*
+      (iPhone: Share → Add to Home Screen; Android: ⋮ → Install app): it then opens like an app.
 - [ ] **Pair one phone per room:** Admin → Rooms and phones → *Pair a phone* → *Share link to the phone* → send it to
       the room's phone (message, email) → open it there. Your screen shows **✓ Paired** within seconds. Android phones
       can scan the QR code with the PMI Recorder app instead.
@@ -50,7 +52,7 @@ talk's words. `make demo RESET=1` starts over.
 
 1. Phone on power, **Do Not Disturb** on. iPhone: Settings → Display → Auto-Lock → *Never*. Android app: battery setting
    *Unrestricted*.
-2. Sound: phone close to the speaker, or the mixer's record out → USB-C audio adapter → phone. Speak: the green bar moves.
+2. Sound: phone close to the speaker, or the mixer's record out → USB-C audio adapter → phone. Speak: the level bar moves.
 3. Pick the talk (preselected by time), **Start** when the speaker starts, **Stop** at the end (questions included).
 4. **Browser recorder: keep the page on screen** (don't lock, don't switch apps). If it got interrupted, open the page
    again and tap **Continue recording** — the parts are joined into one talk. The Android app may be locked.
@@ -66,7 +68,7 @@ anything waiting to upload. "silent?" or "seen … ago" growing → call the roo
 
 **Home → Ready for review** (the Talks tab shows how many wait). Open the talk and follow its checklist:
 
-1. **Who is speaking** — tap ▶ to hear each voice, pick the name (or *Someone else…*), *Save speakers*.
+1. **Who is speaking** — tap *Play* to hear each voice, pick the name (or *Someone else…*), *Save speakers*.
 2. **Summary** — read the AI draft, fix it, *Save summary*.
 3. **Quotes** — *Approve* or *Reject* each; only word-for-word quotes can be approved.
 4. **Audience questions** — rewrite each without names, *Save*.

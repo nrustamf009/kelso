@@ -3,9 +3,9 @@
 {% block page_class %}narrow{% endblock %}
 {% block main %}
 <div class="card empty" style="margin-top:2rem">
-  <div class="big">{{ '🔒' if title == 'Not allowed' else ('🔍' if title == 'Not found' else '⚠️') }}</div>
+  <div class="glyph">{{ icon('lock' if title == 'Not allowed' else ('search' if title == 'Not found' else 'alert')) }}</div>
   <h1>{{ title }}</h1>
   <p>{{ detail }}</p>
-  <p style="margin-top:1rem"><a class="btn" href="{{ back }}">‹ Go back</a></p>
+  <p style="margin-top:1rem"><a class="btn secondary" href="{{ back }}">{{ icon('chevron-left', 16) }} Go back</a></p>
 </div>
 {% endblock %}
