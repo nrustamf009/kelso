@@ -56,9 +56,20 @@
     <p id="consent-warning" class="small warn" hidden>No recording consent on file for this talk: the audio is kept on the hub only and is not transcribed.</p>
     <div class="rec-stage">
       <button id="start" class="rec-btn" aria-label="Start recording"><span class="glyph"></span>Start</button>
+      <p id="start-hint" class="tiny muted" style="margin:.8rem 0 0">Tap when the speaker starts.</p>
       <button id="stop" class="rec-btn stop" hidden aria-label="Stop recording"><span class="glyph"></span>Stop</button>
       <div id="clock" class="rec-clock" hidden>00:00:00</div>
-      <div id="rec-state" class="rec-state" hidden><span class="rec-dot"></span> Recording — keep this screen on</div>
+      <div id="rec-state" class="rec-state" hidden><span class="rec-dot"></span> <span>Recording</span></div>
+      <p id="awake" class="awake" hidden></p>
+      <div id="stop-sheet" class="stop-sheet" hidden role="dialog" aria-labelledby="stop-q">
+        <p id="stop-q"><b>Stop recording this talk?</b><br><span class="small muted">It is uploaded and processed. Stop only when the talk is over.</span></p>
+        <div class="btn-row">
+          <button id="stop-cancel" class="secondary">Keep recording</button>
+          <button id="stop-confirm" class="solid-danger">Stop and upload</button>
+        </div>
+      </div>
+      <video id="keepawake" src="/static/keepawake.mp4" muted playsinline loop preload="auto" aria-hidden="true" tabindex="-1"
+             style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"></video>
     </div>
     <div class="level" title="Sound level" role="meter" aria-label="Sound level"><div id="level"></div></div>
     <p class="tiny muted center" style="margin:0">The bar moves when people speak.</p>
@@ -71,7 +82,7 @@
     <details class="tips more" id="tips">
       <summary>Tips for a good recording</summary>
       <ul class="small">
-        <li><b>Keep this page on screen.</b> Phones stop browser microphones when the screen locks or you switch apps. Plug in the charger and turn on Do Not Disturb.</li>
+        <li><b>Keep this page on screen.</b> While recording, the page keeps the screen on by itself. Don't press the side button or switch apps: phones stop browser microphones then. Plug in the charger and turn on Do Not Disturb.</li>
         <li><b>iPhone:</b> Settings → Display &amp; Brightness → Auto-Lock → Never (for the event). If it locks anyway, come back and tap <b>Continue recording</b>.</li>
         <li><b>Android:</b> the PMI Recorder app keeps recording with the screen off.</li>
         <li>Put the phone close to the speaker, or connect the mixer with a USB-C audio adapter.</li>

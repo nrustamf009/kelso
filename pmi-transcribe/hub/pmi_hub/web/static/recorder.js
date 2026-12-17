@@ -149,9 +149,50 @@ function showPair(msg) { const n = $("net"); n.textContent = "not paired"; n.cla
 // Recordings of a group are finalized on the hub only when the talk is stopped, so the hub joins them into one session.
 let media = null, recorder = null, audioCtx = null, analyser = null, wakeLock = null, startedAt = 0, timer = null;
 
+// Keep the screen on while recording: the Wake Lock API (Android Chrome, iPhone Safari 16.4+), else a tiny muted
+// looping video, which also keeps older iPhones awake. The lock is dropped by the OS when the page is hidden, so it
+// is taken again whenever the page comes back.
 async function keepAwake() {
-  try { if (!wakeLock || wakeLock.released) wakeLock = await navigator.wakeLock?.request("screen"); } catch (_) { /* optional */ }
+  let how = null;
+  try {
+    if (navigator.wakeLock) {
+      if (!wakeLock || wakeLock.released) {
+        wakeLock = await navigator.wakeLock.request("screen");
+        wakeLock.addEventListener("release", () => { if (recorder && document.visibilityState === "visible") keepAwake(); });
+      }
+      how = "lock";
+    }
+  } catch (_) { /* refused (battery saver, old browser): fall back to the video */ }
+  if (!how) {
+    try { await $("keepawake").play(); how = "video"; } catch (_) { /* autoplay refused */ }
+  }
+  state.awake = how;
+  const a = $("awake");
+  a.hidden = false;
+  a.className = `awake ${how ? "ok" : "warn"}`;
+  a.textContent = how ? "The screen stays on while recording."
+    : "This phone may lock the screen: set Auto-Lock to Never, and keep this page open.";
 }
+function letSleep() {
+  wakeLock?.release?.().catch(() => {});
+  wakeLock = null;
+  try { $("keepawake").pause(); } catch (_) { /* not playing */ }
+  $("awake").hidden = true;
+}
+
+// While recording, the phone's Back gesture or button would leave the page (and close an installed app): keep a
+// history entry and stay. The volunteer ends a talk with Stop.
+function guardBack(on) {
+  if (on && !history.state?.recording) history.pushState({ recording: true }, "", location.href);
+}
+window.addEventListener("popstate", () => {
+  if (recorder || state.group) {
+    history.pushState({ recording: true }, "", location.href);
+    const a = $("awake"); a.hidden = false; a.className = "awake";
+    a.textContent = "Still recording. Use Stop when the talk is over.";
+    setTimeout(() => { if (recorder) keepAwake(); }, 4000); // back to the screen-on note
+  }
+});
 
 async function startRecording(group) {
   setError("");
@@ -192,7 +233,8 @@ async function startRecording(group) {
   startedAt = startedAt && group ? startedAt : Date.now();
   meter(media);
   await keepAwake();
-  $("start").hidden = true; $("stop").hidden = false; $("clock").hidden = false; $("talk").disabled = true;
+  guardBack(true);
+  $("start").hidden = true; $("start-hint").hidden = true; $("stop").hidden = false; $("clock").hidden = false; $("talk").disabled = true;
   $("resume-banner").hidden = true; $("rec-state").hidden = false; document.body.classList.add("is-recording");
   clearInterval(timer);
   timer = setInterval(() => { $("clock").textContent = fmt((Date.now() - state.group.startedAt) / 1000); }, 500);
@@ -215,6 +257,7 @@ async function interrupted(why) {
   state.interruptions++;
   releaseMic();
   clearInterval(timer);
+  $("stop-sheet").hidden = true;
   $("rec-state").hidden = true; document.body.classList.remove("is-recording");
   setError(`Recording interrupted (${why}).`);
   if (document.visibilityState === "visible") await resumeRecording();
@@ -231,10 +274,10 @@ async function stopRecording() {
   if (recorder) state.durationMs = Date.now() - startedAt;
   const group = state.group;
   releaseMic();
-  wakeLock?.release?.();
-  wakeLock = null;
+  letSleep();
   clearInterval(timer);
-  $("start").hidden = false; $("stop").hidden = true; $("talk").disabled = false; $("resume-banner").hidden = true;
+  $("stop-sheet").hidden = true;
+  $("start").hidden = false; $("start-hint").hidden = false; $("stop").hidden = true; $("talk").disabled = false; $("resume-banner").hidden = true;
   $("rec-state").hidden = true; document.body.classList.remove("is-recording");
   state.group = null;
   if (group) await finishGroup(group.id);
@@ -411,12 +454,17 @@ window.addEventListener("load", async () => {
   $("file").addEventListener("change", onTalkChange);
   $("send-file").addEventListener("click", queueFile);
   $("start").addEventListener("click", () => startRecording(null));
-  $("stop").addEventListener("click", () => { if (window.confirm("Stop recording this talk?")) stopRecording(); });
+  // Stop asks first, on the page (no system dialog): a pocket tap must not end a talk
+  $("stop").addEventListener("click", () => { $("stop-sheet").hidden = false; $("stop").hidden = true; $("stop-cancel").focus(); });
+  $("stop-cancel").addEventListener("click", () => { $("stop-sheet").hidden = true; $("stop").hidden = !recorder; });
+  $("stop-confirm").addEventListener("click", () => stopRecording());
   $("resume").addEventListener("click", resumeRecording);
   $("finish").addEventListener("click", async () => {
     for (const g of await openGroups()) await finishGroup(g.id);
     state.group = null;
-    $("resume-banner").hidden = true; $("start").hidden = false; $("stop").hidden = true; $("talk").disabled = false;
+    letSleep();
+    $("resume-banner").hidden = true; $("start").hidden = false; $("start-hint").hidden = false; $("stop").hidden = true;
+    $("talk").disabled = false;
   });
   window.addEventListener("online", kickUploader);
   window.addEventListener("beforeunload", (ev) => { if (recorder || state.waiting) { ev.preventDefault(); ev.returnValue = ""; } });

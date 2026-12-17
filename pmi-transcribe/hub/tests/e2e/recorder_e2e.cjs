@@ -53,6 +53,7 @@ const log = (...a) => console.error("[e2e]", ...a);
   // the hub becomes unreachable just before stop; then the volunteer reloads the page
   await page.route("**/api/recordings/**", (route) => route.abort("connectionrefused"));
   await page.click("#stop");
+  await page.click("#stop-confirm");
   await sleep(2500);
   const before = await st();
   log("parts in last recording:", before.recorded, "ms:", before.durationMs);

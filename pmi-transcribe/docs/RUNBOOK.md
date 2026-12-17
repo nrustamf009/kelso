@@ -3,14 +3,17 @@
 Everything during the event is done **from phones**: recording (any phone), pairing, schedule and consent, review and
 Approve. Only the one-time hub setup (section A) needs a computer.
 
-**Try it first (5 minutes, any computer):** `make setup LITE=1`, then `make demo` → open the address it prints and
-sign in with the password `demo`. It has sample talks in every state (to review, published, failed, …) and works
+**Look first (no install):** open the interactive preview (`make preview` writes `.demo/preview.html`, one file
+that opens in any browser and can be shared as a link). Nothing is saved there and the recorder only pretends.
+
+**Try it for real (5 minutes, any computer):** `make setup LITE=1`, then `make demo` (Windows without make: `cd hub`,
+`uv run pmi-transcribe demo`) → open the address it prints: **no sign-in** in the demo. It has sample talks in every state (to review, published, failed, …) and works
 without models or Google: good for training volunteers. Recordings made from a phone in the demo get the sample
 talk's words. `make demo RESET=1` starts over.
 
 ## A. Set up the hub once (≈1 hour, one person)
 
-1. **Computer — any:** Mac (Apple Silicon is fastest), Windows or Linux PC, with or without a graphics card. 16 GB RAM
+1. **Computer — any:** Mac (Apple Silicon is fastest; Intel Macs work without speaker separation), Windows or Linux PC, with or without a graphics card. 16 GB RAM
    or more. Slower machines work too: talks are then processed in the evening instead of within 30 minutes
    (`make doctor` tells you the speed class). Keep it plugged in and stop it from sleeping.
 2. **Install:** Mac `brew install ffmpeg uv git`; Ubuntu `sudo apt install ffmpeg git` + uv from astral.sh; Windows
@@ -54,7 +57,9 @@ talk's words. `make demo RESET=1` starts over.
    *Unrestricted*.
 2. Sound: phone close to the speaker, or the mixer's record out → USB-C audio adapter → phone. Speak: the level bar moves.
 3. Pick the talk (preselected by time), **Start** when the speaker starts, **Stop** at the end (questions included).
-4. **Browser recorder: keep the page on screen** (don't lock, don't switch apps). If it got interrupted, open the page
+4. **Browser recorder: keep the page on screen** (don't press the side button, don't switch apps). The page keeps
+   the screen on by itself while recording and says so under the clock; if it says the phone may lock, set Auto-Lock
+   to Never. *Stop* asks first (*Keep recording* / *Stop and upload*), and the Back gesture doesn't leave the page. If it got interrupted, open the page
    again and tap **Continue recording** — the parts are joined into one talk. The Android app may be locked.
 5. Wi-Fi drops are fine: "waiting" goes up, then back to 0. Don't clear the browser data or uninstall the app while
    anything is waiting.

@@ -129,7 +129,21 @@ function localParts(tz, offsetMin) {
   const homeLevel = await admin.$eval(".room-card.is-rec", (c) => ({ meter: !!c.querySelector(".meter"), silent: c.textContent.includes("silent?") }));
   step("Home shows the room's sound level, no false alarm", homeLevel.meter && !homeLevel.silent, JSON.stringify(homeLevel));
   await checkPage(phone, "08-phone-recording");
+  const awake = await phone.evaluate(() => window.__recorder.awake);
+  step("the screen is kept on while recording", awake === "lock" || awake === "video", String(awake));
+  await phone.goBack({ waitUntil: "commit", timeout: 3000 }).catch(() => {});
+  await sleep(500);
+  const stayed = await phone.evaluate(() => location.pathname === "/recorder" && !document.getElementById("stop").hidden);
+  step("the Back gesture does not leave or stop the recording", stayed);
   await phone.click("#stop");
+  await phone.waitForSelector("#stop-sheet:not([hidden])");
+  await phone.click("#stop-cancel");
+  await sleep(1500);
+  const still = await phone.evaluate(() => ({ rec: !document.getElementById("stop").hidden, n: window.__recorder.recorded }));
+  step("Stop asks first; Keep recording carries on", still.rec, JSON.stringify(still));
+  await checkPage(phone, "08b-phone-stop-sheet");
+  await phone.click("#stop");
+  await phone.click("#stop-confirm");
   const t0 = Date.now();
   let s;
   for (;;) {

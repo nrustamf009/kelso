@@ -137,6 +137,8 @@ def cmd_demo(args: argparse.Namespace) -> int:
                        "FAKE_ASR_SIDECAR": str(FIXTURE.with_suffix(".asr.json")),
                        "FAKE_DIAR_SIDECAR": str(FIXTURE.with_suffix(".diar.json"))})
     os.environ.setdefault("HUB_ADMIN_PASSWORD", "demo")
+    # open the demo without signing in (the hub refuses this unless every engine is a fake one)
+    os.environ["HUB_OPEN_DEMO"] = "false" if args.sign_in else "true"
     if args.port:
         os.environ["HUB_PORT"] = str(args.port)
     os.environ.setdefault("HUB_BASE_URL", f"http://localhost:{os.environ.get('HUB_PORT', '8000')}")
@@ -146,7 +148,10 @@ def cmd_demo(args: argparse.Namespace) -> int:
     ids = seed(_ctx())
     port = args.port or get_settings().port
     print(f"DEMO hub: {len(ids)} new sample talks in {root}" if ids else f"DEMO hub (existing data in {root})")
-    print(f"Open http://localhost:{port} and log in with the password: {os.environ['HUB_ADMIN_PASSWORD']}")
+    if args.sign_in:
+        print(f"Open http://localhost:{port} and log in with the password: {os.environ['HUB_ADMIN_PASSWORD']}")
+    else:
+        print(f"Open http://localhost:{port} (no sign-in needed: demo mode)")
     print("Phones on the same Wi-Fi: http://<this computer's IP>:" + str(port) + "  (start over: make demo RESET=1)")
     if args.no_serve:
         return 0
@@ -225,6 +230,7 @@ def main(argv: list[str] | None = None) -> int:
     dm.add_argument("--dir", help="where to keep demo data (default .demo/)")
     dm.add_argument("--port", type=int)
     dm.add_argument("--reset", action="store_true", help="delete the demo data first")
+    dm.add_argument("--sign-in", action="store_true", help="ask for the password (default: open without sign-in)")
     dm.add_argument("--no-serve", action="store_true", help="only create the data")
     dm.set_defaults(fn=cmd_demo)
 

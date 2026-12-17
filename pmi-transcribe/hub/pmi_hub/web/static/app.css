@@ -112,6 +112,11 @@ svg.i { flex: none; display: inline-block; vertical-align: -.2em; }
   .account .menu { top: auto; bottom: calc(100% + 6px); left: 0; right: 0; min-width: 0; }
 }
 
+/* ---------- demo notice ---------- */
+.demo-bar { display: flex; align-items: center; gap: .6rem; padding: .5rem 1rem; font-size: .8rem; color: var(--fg-2);
+            background: var(--surface-2); border-bottom: 1px solid var(--line); }
+@media (min-width: 1024px) { .demo-bar { margin-left: var(--side-w); padding-left: 2.5rem; } }
+
 /* ---------- page ---------- */
 main.page { max-width: 1040px; margin: 0 auto; padding: 1.4rem 1.25rem 3rem; }
 main.page.narrow { max-width: 760px; }
@@ -445,6 +450,14 @@ table.log td { border-top: 1px solid var(--line); padding: .5rem .45rem; vertica
 .stats b { display: block; font-size: 1.15rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .stats span { font-size: .72rem; color: var(--fg-3); }
 .is-recording #file-card, .is-recording .tips { display: none; }
+.is-recording #unpair { visibility: hidden; }
+.rec-btn, .stop-sheet button { touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.awake { font-size: .78rem; margin: .45rem 0 0; color: var(--fg-3); }
+.awake.warn { color: var(--warn); }
+.stop-sheet { margin: 1.1rem auto 0; max-width: 360px; text-align: left; border: 1px solid var(--line-2); border-radius: var(--radius);
+              padding: .9rem 1rem 1rem; background: var(--surface); box-shadow: var(--pop); }
+.stop-sheet p { margin: 0 0 .8rem; }
+.stop-sheet .btn-row button { flex: 1; min-height: 46px; }
 .rec-ui .tips { margin-top: 1rem; }
 .rec-ui .tips ul { padding-left: 1.1rem; margin: .2rem 0; color: var(--fg-2); } .rec-ui .tips li { margin: .4rem 0; }
 .pill { display: inline-flex; align-items: center; gap: .4rem; font-size: .75rem; font-weight: 500; padding: .3rem .65rem; border-radius: 99px;

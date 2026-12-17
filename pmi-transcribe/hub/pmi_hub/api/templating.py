@@ -15,7 +15,8 @@ WEB = Path(__file__).resolve().parents[1] / "web"
 def _event(_request) -> dict:
     from ..context import get_context
 
-    return {"event": get_context().event}
+    ctx = get_context()
+    return {"event": ctx.event, "open_demo": ctx.settings.open_demo}
 
 
 templates = Jinja2Templates(directory=str(WEB / "templates"), context_processors=[_event])

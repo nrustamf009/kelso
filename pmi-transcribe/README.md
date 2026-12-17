@@ -31,14 +31,17 @@ phones can open from anywhere.
 signed in with their own Google account; room phones each get their own pairing link. *Add to Home Screen* installs the
 hub and the recorder as apps (no app store, $0). Tested with 12 people working at once.
 
+**Look without installing anything:** `make preview` builds a one-file interactive preview of the hub with sample
+data (every screen, a simulated room phone); open it in any browser or share it as a link.
+
 ## Quick start
 
 ```bash
 make setup        # once: Python deps (uv), .env from .env.example, `doctor` report
-make demo         # try it: sample talks in every state, password "demo" (no models, no Google)
+make demo         # try it: sample talks in every state, no sign-in (no models, no Google)
 make smoke        # whole pipeline on the bundled synthetic talk (fake ASR/LLM, dry-run Drive)
 make dev          # hub on http://localhost:8000 (board, sessions, editor, admin, phone recorder)
-make test         # 72 tests, no models or network needed
+make test         # 80 tests, no models or network needed
 make e2e          # browser: whole product on two phones, 12 people at once, phone recorder, Android uploader (Playwright)
 make recorder-test  # Android app: unit tests + typecheck
 ```
@@ -59,7 +62,7 @@ pyannote, Google Drive). Then `make doctor` and `make bench FILES="talk1.m4a tal
 
 ## Status
 
-Stages 0–10 (8: phones-only operation, 9: interface and whole-product test, 10: minimal design, many people, install as an app) are implemented and tested with synthetic data. Not yet done on real hardware: Whisper/pyannote/
+Stages 0–11 (8: phones-only operation, 9: interface and whole-product test, 10: minimal design, many people, install as an app, 11: no-sign-in demo and preview, recorder that keeps going, stack checks) are implemented and tested with synthetic data. Not yet done on real hardware: Whisper/pyannote/
 Ollama runs and the ASR benchmark on the chapter's recordings, the Google Workspace setup, and the 6-hour test on an
 Android phone and a recording test in iPhone Safari — see [docs/PILOT_PLAN.md](docs/PILOT_PLAN.md) and the open points marked **owner** in
 [docs/DECISIONS.md](docs/DECISIONS.md).

@@ -176,7 +176,30 @@ Newest first within each section. "SPEC" = `docs/SPEC.md`. Anything marked **own
   would add a release process for volunteers. The Android recorder app (stage 6) stays as an APK for side-loading.
   **Owner:** if the chapter wants store listings later, wrapping the same pages (e.g. Capacitor) is the cheapest path.
 
-## 7. Environment notes (build session)
+## 7. No sign-in demo, recorder that keeps going, the chapter's stack (stage 11)
+
+- **Demo without signing in** (owner: "without registration, so people can just look"). `make demo` sets
+  `HUB_OPEN_DEMO=true`: everyone who opens it is a demo admin (audited as `demo.visitor@example.org`) and a notice says
+  it is sample data. **Guard:** the hub refuses to start with open access unless ASR and LLM are fake, storage is not
+  Google Drive and the paid fallback is off (`Settings.check_open_demo`, checked at start-up and on every request;
+  tests). A real hub always asks for Google sign-in. `make demo` with `--sign-in` keeps the password.
+- **Preview without any install:** `make preview` renders every DEMO screen with the real templates into one HTML file
+  (hash navigation, inline font and logo, the synthetic talk as MP3 for *Play*). Buttons answer on the page only;
+  the recorder is simulated (no microphone). It can be opened from a file or shared as a link.
+- **Start → nothing stops by accident.** While recording, the page keeps the screen on (Wake Lock; on phones without
+  it, a 1.5 KB muted looping video, the usual fallback for older iPhones) and says which; the lock is taken again
+  whenever the page comes back. *Stop* opens an in-page question (*Keep recording* / *Stop and upload*) instead of a
+  system dialog; the Back gesture or button is caught (it would close an installed app); Unpair is hidden; leaving
+  the page asks first (as before). If the OS still stops the microphone (side button, call), the parts are joined.
+- **The chapter's stack, checked here:** dependencies resolve with ready-made wheels for Mac Apple Silicon, Windows
+  x64 and Linux (`uv pip compile --only-binary :all:` per platform). PyTorch no longer ships for Intel Macs, so
+  `make setup` skips speaker separation there (talks are still transcribed; voices are not split). Windows needs no
+  make (commands in RUNBOOK A). iPhone Safari's fragmented MP4 and Android Chrome's WebM, cut at arbitrary byte
+  offsets and interrupted mid-talk, join into one talk of the right length (`test_stage11_phone_stack.py`). Google
+  Drive/Docs are exercised with the in-memory Drive (`make google-e2e DRY=1`); a real Workspace and real phones stay
+  in PILOT_PLAN.
+
+## 8. Environment notes (build session)
 
 - The requested new repository `pmi-transcribe` could not be created from the build session (GitHub API 403 for the
   integration). The project lives in the `pmi-transcribe/` folder of the working repository on branch

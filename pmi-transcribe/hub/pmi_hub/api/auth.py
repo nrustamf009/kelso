@@ -56,9 +56,16 @@ def csrf_token(request: Request) -> str:
     return tok
 
 
+DEMO_VISITOR = "demo.visitor@example.org"
+
+
 def current_user(request: Request) -> User | None:
     data = request.session.get("user")
     if not data:
+        settings = get_context().settings
+        if settings.open_demo:
+            settings.check_open_demo()  # belt and braces: never open a hub with real engines
+            return User(DEMO_VISITOR, "admin")
         return None
     # re-check the allowlist on every request: removing someone (admin page or .env) revokes access at once
     if data.get("local"):
@@ -93,6 +100,8 @@ def require(role: str):
 @router.get("/login", response_class=HTMLResponse)
 def login_page(request: Request, error: str = ""):
     s = get_context().settings
+    if s.open_demo:
+        return RedirectResponse("/", status_code=303)
     return templates.TemplateResponse(request, "login.html", {
         "client_id": s.google_signin_client_id, "password_enabled": bool(s.admin_password),
         "error": error, "csrf": csrf_token(request), "user": current_user(request), "base_url": s.base_url,

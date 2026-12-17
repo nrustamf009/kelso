@@ -2,6 +2,13 @@
 // same quotes in parallel. Prints JSON: {people, pages, median_ms, p95_ms, chain_ok, errors}.
 const { chromium, devices } = require("playwright");
 const base = process.argv[2], N = +(process.argv[3] || 12), password = process.argv[4] || "demo";
+// the demo hub opens without signing in; a hub started with --sign-in asks for the password
+async function signIn(p) {
+  await p.goto(base + "/");
+  if (new URL(p.url()).pathname !== "/login") return;
+  await p.fill("input[name=password]", password);
+  await p.click('form[action="/auth/password"] button'); await p.waitForURL(base + "/");
+}
 (async () => {
   const b = await chromium.launch();
   const errs = [], times = [];
@@ -10,8 +17,7 @@ const base = process.argv[2], N = +(process.argv[3] || 12), password = process.a
     const p = await ctx.newPage(); p.on("dialog", (d) => d.accept());
     p.on("console", (m) => { if (m.type() === "error") errs.push(`${i}: ${m.text()}`); });
     try {
-      await p.goto(base + "/login"); await p.fill("input[name=password]", password);
-      await p.click('form[action="/auth/password"] button'); await p.waitForURL(base + "/");
+      await signIn(p);
       for (const u of ["/", "/sessions", "/sessions/1", "/sessions/2", "/admin", "/admin/hub"]) {
         const s = Date.now(); const r = await p.goto(base + u); times.push(Date.now() - s);
         if (r.status() !== 200) errs.push(`${i} ${u} ${r.status()}`);
@@ -24,8 +30,7 @@ const base = process.argv[2], N = +(process.argv[3] || 12), password = process.a
     } catch (e) { errs.push(`${i}: ${e.message.split("\n")[0]}`); }
   }));
   const ctx = await b.newContext(); const p = await ctx.newPage();
-  await p.goto(base + "/login"); await p.fill("input[name=password]", password);
-  await p.click('form[action="/auth/password"] button'); await p.waitForURL(base + "/");
+  await signIn(p);
   await p.goto(base + "/admin/audit");
   const chainOk = await p.isVisible("text=Tamper check OK");
   times.sort((a, c) => a - c);

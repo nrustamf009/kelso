@@ -37,6 +37,9 @@ class Settings(BaseSettings):
     google_signin_client_id: str = Field(default="", alias="GOOGLE_SIGNIN_CLIENT_ID")
     # Break-glass local admin login (until Google Sign-In is configured). Empty = disabled.
     admin_password: str = Field(default="", alias="HUB_ADMIN_PASSWORD")
+    # DEMO only: anyone who opens the hub is signed in as a demo admin. Refused unless every engine is a fake one
+    # and nothing is written to Google (see check_open_demo); `make demo` turns it on.
+    open_demo: bool = Field(default=False, alias="HUB_OPEN_DEMO")
 
     # Storage
     storage_backend: Literal["local", "google_drive", "dry_run"] = Field(
@@ -104,6 +107,18 @@ class Settings(BaseSettings):
     @property
     def editors(self) -> set[str]:
         return {e.strip().lower() for e in self.editor_emails.split(",") if e.strip()}
+
+    def check_open_demo(self) -> None:
+        """Open demo access must never expose real recordings: only allowed with fake engines and local storage."""
+        if not self.open_demo:
+            return
+        real = [name for name, bad in (("ASR_ENGINE", self.asr_engine != "fake"),
+                                        ("LLM_BACKEND", self.llm_backend not in ("fake", "none")),
+                                        ("STORAGE_BACKEND", self.storage_backend == "google_drive"),
+                                        ("PAID_FALLBACK_ENABLED", self.paid_fallback_enabled)) if bad]
+        if real:
+            raise RuntimeError("HUB_OPEN_DEMO=true lets anyone in without signing in, so it only runs with DEMO "
+                               f"settings. Turn it off, or use the fake/local settings for: {', '.join(real)}.")
 
     def ensure_dirs(self) -> None:
         for sub in ("", "recordings", "sessions", "drive", "inbox_cache"):

@@ -29,6 +29,7 @@ CSP = (f"default-src 'self'; script-src 'self' {GSI}client; frame-src {GSI}; con
 def app(ctx: Context | None = None) -> FastAPI:
     ctx = ctx or get_context()
     settings = ctx.settings
+    settings.check_open_demo()
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
