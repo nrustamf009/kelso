@@ -56,7 +56,7 @@ def csrf_token(request: Request) -> str:
     return tok
 
 
-DEMO_VISITOR = "demo.visitor@example.org"
+DEMO_VISITOR = "guest@example.org"
 
 
 def current_user(request: Request) -> User | None:

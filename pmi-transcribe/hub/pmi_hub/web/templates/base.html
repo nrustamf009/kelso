@@ -37,15 +37,14 @@
         <span class="who"><b>{{ user.email }}</b><span>{{ 'Admin' if user.role == 'admin' else 'Editor' }}</span></span></summary>
       <div class="menu">
         <p class="small"><b>{{ user.email }}</b><br><span class="muted">{{ 'Admin' if user.role == 'admin' else 'Editor' }}</span></p>
-        {% if open_demo %}<p class="small muted">Demo: no sign-in. On the chapter's hub everyone signs in with Google.</p>
+        {% if open_demo %}<p class="small muted">Open without sign-in. On your own hub everyone signs in with Google.</p>
         {% else %}<form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}">
           <button class="ghost block">{{ icon('logout', 17) }} Log out</button></form>{% endif %}
       </div>
     </details>
     {% endif %}
   </header>
-  {% if open_demo %}<div class="demo-bar" role="note"><span class="badge tone-info">Demo</span>
-    <span>Sample talks, open to anyone, no sign-in. Try anything: nothing here is real.</span></div>{% endif %}
+  {% if open_demo %}<div class="demo-bar" role="note">Sample event: the talks and people are fictional. No sign-in needed.</div>{% endif %}
   <main class="page {% block page_class %}{% endblock %}">{% block main %}{% endblock %}</main>
   {% if flash %}<div class="toast {{ flash.tone }}" role="status">{% if flash.tone != 'bad' %}{{ icon('check', 16) }}{% endif %}{{ flash.text }}</div>{% endif %}
 </body>

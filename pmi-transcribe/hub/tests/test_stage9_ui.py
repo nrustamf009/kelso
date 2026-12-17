@@ -47,7 +47,11 @@ def test_demo_has_a_talk_in_every_state(demo):
 def test_home_and_talks_speak_plainly(client, ctx, demo):  # noqa: F811
     login_admin(client)
     home = client.get("/").text
-    assert "Ready for review" in home and "Need attention" in home and "Without a talk" in home
+    # Home lists each talk that waits for a person, with what exactly is left and one button
+    assert "Waiting for you" in home
+    assert "Writing the summary failed: Ollama is not running on the hub" in home and "Try again" in home
+    assert "Opening keynote" in home and "Check who is speaking" in home and ">Review</a>" in home
+    assert "Recorded outside the schedule" in home and "Assign a talk" in home
     assert "DRAFT_IN_DOCS" not in home and "FAILED_" not in home
     review = client.get("/sessions?show=review").text
     assert "Opening keynote" in review and "Board meeting" not in review

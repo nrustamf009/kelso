@@ -147,11 +147,11 @@ def cmd_demo(args: argparse.Namespace) -> int:
 
     ids = seed(_ctx())
     port = args.port or get_settings().port
-    print(f"DEMO hub: {len(ids)} new sample talks in {root}" if ids else f"DEMO hub (existing data in {root})")
+    print(f"Sample hub: {len(ids)} new sample talks in {root}" if ids else f"Sample hub (existing data in {root})")
     if args.sign_in:
         print(f"Open http://localhost:{port} and log in with the password: {os.environ['HUB_ADMIN_PASSWORD']}")
     else:
-        print(f"Open http://localhost:{port} (no sign-in needed: demo mode)")
+        print(f"Open http://localhost:{port} (no sign-in needed: sample hub)")
     print("Phones on the same Wi-Fi: http://<this computer's IP>:" + str(port) + "  (start over: make demo RESET=1)")
     if args.no_serve:
         return 0

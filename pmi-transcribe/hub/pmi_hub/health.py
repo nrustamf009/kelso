@@ -44,7 +44,7 @@ def run_checks(s: Settings, hw: Hardware, *, probe_network: bool = True) -> list
                                    "Windows: `winget install Gyan.FFmpeg`."))
     engine = s.asr_engine if s.asr_engine != "auto" else hw.asr_engine
     if engine == "fake":
-        out.append(Check("Speech to text", "warn", "DEMO mode: no real transcription (ASR_ENGINE=fake).",
+        out.append(Check("Speech to text", "warn", "Sample mode: no real transcription (ASR_ENGINE=fake).",
                          "Set ASR_ENGINE=auto in .env for real talks."))
     else:
         out.append(Check("Speech to text", "ok", f"Whisper {s.asr_model} on {engine}."))
@@ -66,7 +66,7 @@ def run_checks(s: Settings, hw: Hardware, *, probe_network: bool = True) -> list
     if s.llm_backend == "ollama":
         out.append(_ollama(s) if probe_network else Check("Summaries (Ollama)", "info", s.ollama_model))
     elif s.llm_backend == "fake":
-        out.append(Check("Summaries", "warn", "DEMO mode: sample summaries, not AI (LLM_BACKEND=fake).",
+        out.append(Check("Summaries", "warn", "Sample mode: summaries are sample text, not AI (LLM_BACKEND=fake).",
                          "Set LLM_BACKEND=ollama in .env."))
     else:
         out.append(Check("Summaries", "info", "Off (LLM_BACKEND=none): transcripts only."))

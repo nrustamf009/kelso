@@ -14,7 +14,7 @@ def test_config_loads():
     assert ev.schedule and ev.glossary.terms
     keynote = ev.schedule[0]
     assert keynote.consent.recording and keynote.consent.ai_processing
-    assert keynote.speakers[0] == Speaker("Avery Lindqvist", "Fictional Freight Co")
+    assert keynote.speakers[0] == Speaker("Avery Lindqvist", "Lindqvist Advisory")
 
 
 def test_find_session_by_room_and_time():

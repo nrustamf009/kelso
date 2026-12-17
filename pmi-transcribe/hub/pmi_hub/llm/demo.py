@@ -1,6 +1,7 @@
-"""DEMO LLM (`LLM_BACKEND=fake`): a deterministic, extractive stand-in for Ollama.
+"""Sample LLM (`LLM_BACKEND=fake`): a deterministic, extractive stand-in for Ollama.
 
-Lets volunteers try the whole flow (and runs `make smoke`) without a model. Output is clearly marked DEMO.
+Lets volunteers try the whole flow (and runs `make smoke`) without a model.
+The hub health page says these summaries are samples, not AI.
 It reads only the fenced transcript lines of the prompt and copies sentences, so quotes are exact.
 """
 
@@ -28,14 +29,14 @@ def extractive_demo(user: str, schema: dict[str, Any]) -> dict[str, Any]:
         ss = _sentences(text)
         if ss:
             quotes.append({"text": ss[0], "segment_id": sid})
-    aq = [{"segment_id": sid, "paraphrase": "DEMO paraphrase: an audience member asked a follow-up question."}
+    aq = [{"segment_id": sid, "paraphrase": "An audience member asked a follow-up question."}
           for sid, _ in audience]
     props = schema.get("properties", {})
     if "notes" in props:
-        return {"notes": (sents[:4] or ["(DEMO) No speaker content in this part."]),
+        return {"notes": (sents[:4] or ["No speaker content in this part."]),
                 "quotes": quotes[:2], "audience_questions": aq}
-    summary = ["(DEMO summary, not AI) " + " ".join(sents[:3])] if sents else ["(DEMO) No content."]
-    takeaways = (sents[:5] + ["(DEMO) takeaway"] * 5)[:5]
+    summary = [" ".join(sents[:3])] if sents else ["No content."]
+    takeaways = (sents[:5] + ["See the transcript."] * 5)[:5]
     if "quotes" not in props:  # reduce step
         return {"summary": summary, "takeaways": takeaways}
     return {"summary": summary, "takeaways": takeaways, "quotes": quotes, "audience_questions": aq}

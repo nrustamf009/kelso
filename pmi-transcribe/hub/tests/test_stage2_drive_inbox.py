@@ -59,14 +59,14 @@ def test_inbox_file_becomes_review_doc_and_index_row(gctx):
     assert s.title.startswith("Opening keynote") and s.source == "inbox"
     assert "PMBOK" in (gctx.workspace(s.id) / "exports" / f"session-{s.id}.md").read_text()
 
-    review = fake.children(fake.find_path("2027-03 DEMO Fall Summit", "Room A", "Review")["id"])
+    review = fake.children(fake.find_path("2027-03 Project Leadership Day", "Room A", "Review")["id"])
     assert len(review) == 1 and review[0]["mimeType"] == "application/vnd.google-apps.document"
     assert review[0]["name"].startswith("[DRAFT] Room A — 2027-03-12 09:00 — Opening keynote")
     html = fake.blobs[review[0]["id"]].decode()
     assert "AI draft, reviewed by: —" in html and "[Audience question — paraphrased]" in html
     assert "Pat from Contoso" not in html  # audience remark never verbatim in a publishable doc
 
-    private = fake.children(fake.find_path("2027-03 DEMO Fall Summit", "Room A", "Private")["id"])
+    private = fake.children(fake.find_path("2027-03 Project Leadership Day", "Room A", "Private")["id"])
     names = sorted(f["name"] for f in private)
     assert any(n.startswith("[PRIVATE]") for n in names) and "session-1.srt" in names
     assert "session-1.opus" in names  # the archive lives in Private; the hub deletes raw audio after 60 days
@@ -82,7 +82,7 @@ def test_inbox_file_becomes_review_doc_and_index_row(gctx):
     assert sent and not any(n.endswith(".opus") for n in sent)
     assert "Pat from Contoso" in fake.blobs[next(f["id"] for f in private if f["name"].startswith("[PRIVATE]"))].decode()
 
-    index = fake.find_path("2027-03 DEMO Fall Summit", "Index")
+    index = fake.find_path("2027-03 Project Leadership Day", "Index")
     rows = fake.sheets_data[index["id"]]
     assert rows[0][0] == "session_id" and rows[1][0] == "1" and rows[1][5] == "DRAFT_IN_DOCS"
     assert rows[1][7] == s.review_url
@@ -191,5 +191,5 @@ def test_local_storage_inbox_flow(ctx):
     s = sessions(ctx)[0]
     assert s.display_status == "DRAFT_IN_DOCS"
     assert "PMBOK" in (ctx.workspace(s.id) / "exports" / f"session-{s.id}.md").read_text()  # words really arrived
-    assert (ctx.settings.data_dir / "drive" / "2027-03 DEMO Fall Summit" / "Index.csv").exists()
+    assert (ctx.settings.data_dir / "drive" / "2027-03 Project Leadership Day" / "Index.csv").exists()
     assert not any(inbox.iterdir())

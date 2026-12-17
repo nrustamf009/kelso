@@ -16,7 +16,7 @@ def test_demo_opens_without_sign_in(ctx, monkeypatch):
     seed(ctx)
     with TestClient(app(ctx)) as c:
         home = c.get("/")
-        assert home.status_code == 200 and "Overview" in home.text and "no sign-in" in home.text
+        assert home.status_code == 200 and "Overview" in home.text and "No sign-in needed" in home.text
         assert "Log out" not in home.text
         r = c.get("/login", follow_redirects=False)
         assert r.status_code == 303 and r.headers["location"] == "/"
@@ -28,7 +28,7 @@ def test_demo_opens_without_sign_in(ctx, monkeypatch):
         qid = re.search(r'/quotes/(\d+)/approve', page).group(1)
         r = c.post(f"/sessions/1/quotes/{qid}/approve", headers={"X-CSRF-Token": csrf, "HX-Request": "true"})
         assert r.status_code == 200 and "Approved" in r.text
-        assert "demo.visitor@example.org" in c.get("/admin/audit").text
+        assert "guest@example.org" in c.get("/admin/audit").text
 
 
 def test_real_hub_still_needs_sign_in(ctx):

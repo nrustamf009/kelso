@@ -26,7 +26,7 @@ from ..verify.quotes import TranscriptIndex, check_quote
 from .auth import User, csrf_token, require
 from .devices import devices_by_room, new_pairing_code, pairing_payload, qr_svg, revoke_device
 from .templating import templates
-from .ui import FILTERS, PROCESSING, flash_for, matches, review_checklist, status_view
+from .ui import FILTERS, PROCESSING, STATUS_AFTER, flash_for, matches, review_checklist, status_view
 
 router = APIRouter()
 ONLINE_S = 30
@@ -73,8 +73,67 @@ def board_data(ctx: Context) -> dict[str, Any]:
     counts = {k: sum(1 for s in sessions if matches(s, k)) for k, _ in FILTERS if k}
     queue = queue_counts(ctx)
     return {"rooms": rooms, "queue": queue, "busy": sum(queue.values()), "now": now, "counts": counts,
-            "failed": [s for s in sessions if s.status == Status.FAILED],
-            "unscheduled": [s for s in sessions if matches(s, "unscheduled")], "total": len(sessions)}
+            "inbox": inbox(ctx, sessions), "in_progress": in_progress(sessions), "total": len(sessions)}
+
+
+def _speakers(s: TalkSession) -> str:
+    names = [x["name"] for x in json.loads(s.speakers_json or "[]") if x.get("name")]
+    return ", ".join(names)
+
+
+def inbox(ctx: Context, sessions: list[TalkSession]) -> list[dict[str, Any]]:
+    """Each talk that waits for a person, with exactly what is left to do (Home page)."""
+    review = [s for s in sessions if matches(s, "review")]
+    pending: dict[int, int] = {}
+    actions: dict[int, set[str]] = {}
+    if review:
+        ids = [s.id for s in review]
+        with db_session(ctx.db) as db:
+            for sid, n in db.exec(select(Quote.session_id, func.count()).where(  # type: ignore[call-overload]
+                    Quote.session_id.in_(ids), Quote.review == "pending").group_by(Quote.session_id)):  # type: ignore[union-attr]
+                pending[sid] = n
+            for sid, act in db.exec(select(AuditLog.session_id, AuditLog.action).where(
+                    AuditLog.session_id.in_(ids)).distinct()):  # type: ignore[union-attr]
+                actions.setdefault(sid, set()).add(act)
+    items: list[dict[str, Any]] = []
+    names = {r.id: r.name for r in ctx.event.rooms}
+    for s in sessions:
+        where = " · ".join(x for x in (names.get(s.room_id, s.room_id),
+                                        as_aware_utc(s.scheduled_start or s.created_at)
+                                        .astimezone(ctx.event.tz).strftime("%a %H:%M"), _speakers(s)) if x)
+        if s.status == Status.FAILED:
+            step = status_view(s).hint.split(" failed")[0]
+            items.append({"s": s, "kind": "failed", "where": where, "icon": "alert", "tone": "bad",
+                          "what": f"{step} failed: {s.error}" if s.error else f"{step} failed",
+                          "left": ["Nothing is lost: Try again repeats only this step"]})
+        elif matches(s, "review"):
+            ed = pl.read_json(ctx.workspace(s.id) / "editorial.json", {}) or {}
+            todo = []
+            if "speakers.mapped" not in actions.get(s.id, set()):
+                todo.append("check who is speaking")
+            if "summary" not in ed:
+                todo.append("read the summary")
+            if pending.get(s.id):
+                n = pending[s.id]
+                todo.append(f"approve or reject {n} quote{'s' if n != 1 else ''}")
+            items.append({"s": s, "kind": "review", "where": where, "icon": "edit", "tone": "warn",
+                          "what": "Draft is ready: about 10 minutes to check and publish",
+                          "left": todo or ["all checks done: approve to publish"]})
+        elif matches(s, "unscheduled"):
+            items.append({"s": s, "kind": "unscheduled", "where": where, "icon": "calendar", "tone": "info",
+                          "what": "Recorded outside the schedule, so nothing is processed or published",
+                          "left": ["pick the talk it belongs to"], "admin_only": True})
+    order = {"failed": 0, "review": 1, "unscheduled": 2}
+    return sorted(items, key=lambda x: order[x["kind"]])
+
+
+def in_progress(sessions: list[TalkSession]) -> list[dict[str, Any]]:
+    out = []
+    for s in sessions:
+        if s.status in PROCESSING:
+            i = STATUS_AFTER[s.status]
+            out.append({"s": s, "step": i + 1, "of": len(STEP_NAMES), "hint": status_view(s).hint.split(".")[0]})
+    return out
 
 
 @router.get("/", response_class=HTMLResponse)

@@ -1,20 +1,48 @@
-{% set todo = counts.review + counts.failed + (counts.unscheduled if user and user.role == 'admin' else 0) %}
+{% set admin = user and user.role == 'admin' %}
+{% set items = inbox if admin else inbox|rejectattr('admin_only')|list %}
 <div class="page-head head-row" style="align-items:flex-end">
-  <div><h1>Overview</h1><p class="meta">{{ event.name }}</p></div>
+  <div><h1>Overview</h1><p class="meta">{{ event.name }}{% if total %} · {{ total }} recording{{ 's' if total != 1 }}, {{ counts.published }} published{% endif %}</p></div>
   <span class="hub-line">{% if busy %}<span class="spinner"></span> Processing {{ busy }} step{{ 's' if busy != 1 }}{% else %}<span class="dot ok"></span> Hub idle{% endif %}</span>
 </div>
 
-<div class="section-title"><h2>To do</h2></div>
-{% if todo or counts.processing %}
-<div class="stats-row">
-  <a class="stat" href="/sessions?show=review"><span class="n">{{ counts.review }}</span><span class="l"><span class="dot warn"></span>Ready for review</span></a>
-  <a class="stat" href="/sessions?show=failed"><span class="n">{{ counts.failed }}</span><span class="l"><span class="dot bad"></span>Need attention</span></a>
-  {% if user and user.role == 'admin' %}<a class="stat" href="/sessions?show=unscheduled"><span class="n">{{ counts.unscheduled }}</span><span class="l"><span class="dot info"></span>Without a talk</span></a>{% endif %}
-  <a class="stat" href="/sessions?show=processing"><span class="n">{{ counts.processing }}</span><span class="l"><span class="dot"></span>Processing</span></a>
+<div class="section-title"><h2>Waiting for you{% if items %} <span class="count">{{ items|length }}</span>{% endif %}</h2></div>
+{% if items %}
+<div class="card tasks">
+  {% for it in items %}{% set s = it.s %}
+  <article class="task">
+    <span class="lead-icon tone-{{ it.tone }}">{{ icon(it.icon, 18) }}</span>
+    <div class="main">
+      <a class="t" href="/sessions/{{ s.id }}">{{ s.title }}</a>
+      <span class="s">{{ it.where }}</span>
+      <p class="what">{{ it.what }}</p>
+      {% if it.kind == 'failed' %}<p class="note">{{ it.left[0] }}</p>
+      {% else %}<ul class="left" aria-label="Left to do">{% for x in it.left %}<li>{{ x[:1]|upper }}{{ x[1:] }}</li>{% endfor %}</ul>{% endif %}
+    </div>
+    <div class="act">
+      {% if it.kind == 'failed' %}
+      <form method="post" action="/sessions/{{ s.id }}/retry"><input type="hidden" name="csrf" value="{{ csrf }}">
+        <button>{{ icon('refresh', 16) }} Try again</button></form>
+      {% elif it.kind == 'review' %}<a class="btn" href="/sessions/{{ s.id }}#next">Review</a>
+      {% else %}<a class="btn secondary" href="/sessions/{{ s.id }}#assign">Assign a talk</a>{% endif %}
+    </div>
+  </article>
+  {% endfor %}
 </div>
 {% else %}
 <div class="card all-clear"><span class="lead-icon">{{ icon('check', 18) }}</span>
-  <div><b>Nothing waiting for you</b><br><span class="small muted">{% if total %}{{ counts.published }} published · {{ counts.processing }} processing{% else %}Talks appear here after a room phone records them.{% endif %}</span></div></div>
+  <div><b>Nothing waiting for you</b><br><span class="small muted">{% if total %}New talks show up here when their draft is ready.{% else %}Talks appear here after a room phone records them.{% endif %}</span></div></div>
+{% endif %}
+
+{% if in_progress %}
+<div class="section-title"><h2>Being processed</h2><span class="tiny muted">No action needed</span></div>
+<ul class="card list">
+  {% for p in in_progress %}
+  <li><a class="row-link" href="/sessions/{{ p.s.id }}"><span class="main"><span class="t">{{ p.s.title }}</span>
+    <span class="s">Step {{ p.step }} of {{ p.of }}: {{ p.hint.split(': ')[1] if ': ' in p.hint else p.hint }}</span>
+    <span class="bar-progress"><i style="width:{{ (p.step * 100 / p.of)|int }}%"></i></span></span>
+    {{ icon('chevron-right', 16, 'chev') }}</a></li>
+  {% endfor %}
+</ul>
 {% endif %}
 
 <div class="section-title"><h2>Rooms</h2><span class="tiny muted">Live</span></div>

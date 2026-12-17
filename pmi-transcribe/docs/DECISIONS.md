@@ -179,7 +179,7 @@ Newest first within each section. "SPEC" = `docs/SPEC.md`. Anything marked **own
 ## 7. No sign-in demo, recorder that keeps going, the chapter's stack (stage 11)
 
 - **Demo without signing in** (owner: "without registration, so people can just look"). `make demo` sets
-  `HUB_OPEN_DEMO=true`: everyone who opens it is a demo admin (audited as `demo.visitor@example.org`) and a notice says
+  `HUB_OPEN_DEMO=true`: everyone who opens it is a demo admin (audited as `guest@example.org`) and a notice says
   it is sample data. **Guard:** the hub refuses to start with open access unless ASR and LLM are fake, storage is not
   Google Drive and the paid fallback is off (`Settings.check_open_demo`, checked at start-up and on every request;
   tests). A real hub always asks for Google sign-in. `make demo` with `--sign-in` keeps the password.
@@ -199,7 +199,27 @@ Newest first within each section. "SPEC" = `docs/SPEC.md`. Anything marked **own
   Drive/Docs are exercised with the in-memory Drive (`make google-e2e DRY=1`); a real Workspace and real phones stay
   in PILOT_PLAN.
 
-## 8. Environment notes (build session)
+## 8. Home that says what to do, live recording in the preview (stage 12)
+
+- **Home lists each talk that waits for a person** instead of counters. Each row says what happened and what is left
+  ("Writing the summary failed: Ollama is not running on the hub"; "Check who is speaking · Read the summary ·
+  Approve or reject 2 quotes"; "Recorded outside the schedule") with one button: **Try again**, **Review** or
+  **Assign a talk**. Talks still processing are listed with their step ("Step 3 of 7"). Rooms stay as they were.
+- **Sample content without placeholder wording.** The sample event is "Project Leadership Day 2027"; speakers have
+  plain fictional names. One line says the talks and people are fictional (the open demo bar and the preview bar);
+  nothing else is labelled DEMO. The fake LLM's text no longer starts with "(DEMO summary, not AI)": the hub health
+  page already says "Sample mode: summaries are sample text, not AI", and the fake LLM only runs where every engine
+  is a fake one (`check_open_demo`).
+- **Try a recording (preview only).** The one-file preview declares the artifact `dictation` capability: where the
+  viewer's browser offers it (Chrome or the Claude desktop app), Start records their voice and the words appear
+  live; nothing is kept. Elsewhere it plays the bundled synthetic talk through a Web Audio analyser (a real level
+  meter) and shows its real timed words and speaker turns. After Stop it runs the hub's steps on that text in the
+  page: glossary fixes (the real `glossary.yaml`), the word-for-word quote check (same rule as `verify/quotes.py`),
+  then the talk appears on Home and in Talks, ready for review, and Approve publishes it.
+  - **Deviation, preview only:** in that page speech recognition is the browser's, not the hub's Whisper. The page
+    says so. The hub itself is unchanged: audio never leaves it (rule 2).
+
+## 9. Environment notes (build session)
 
 - The requested new repository `pmi-transcribe` could not be created from the build session (GitHub API 403 for the
   integration). The project lives in the `pmi-transcribe/` folder of the working repository on branch

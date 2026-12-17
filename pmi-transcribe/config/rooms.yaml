@@ -1,4 +1,4 @@
-# DEMO - synthetic content. One entry per room or office that records.
+# Sample rooms (fictional). One entry per room or office that records.
 rooms:
   - id: A
     name: "Room A"

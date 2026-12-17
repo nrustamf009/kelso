@@ -74,7 +74,7 @@
 {% endif %}
 
 {% if not s.schedule_key and user.role == 'admin' and schedule and s.status != 'RECORDING' %}
-<section class="callout tone-info">
+<section class="callout tone-info" id="assign">
   {{ icon('calendar') }}
   <div class="body"><h2>Which talk is this?</h2>
     <p class="small">It was recorded outside the schedule, so nothing is published. Pick the talk: its speakers and consent apply and the recording is processed again.</p>
@@ -214,7 +214,7 @@
     <dt>Consent</dt><dd class="consent">
       {% for lab, ok in [('Record', s.consent_recording), ('AI', s.consent_ai_processing), ('Quotes', s.consent_publish_quotes), ('Full text', s.consent_publish_full)] %}
       <span class="badge has-icon {{ 'tone-ok' if ok else '' }}">{{ icon('check' if ok else 'x') }} {{ lab }}</span>{% endfor %}</dd>
-    <dt>Recorded by</dt><dd>{{ {'device': 'Room phone', 'inbox': 'Drive Inbox file', 'cli': 'Hub command line', 'demo': 'DEMO sample'}.get(s.source, s.source) }}</dd>
+    <dt>Recorded by</dt><dd>{{ {'device': 'Room phone', 'inbox': 'Drive Inbox file', 'cli': 'Hub command line', 'demo': 'Sample recording'}.get(s.source, s.source) }}</dd>
     {% if s.duration_s %}<dt>Length</dt><dd>{{ s.duration_s|ts }}</dd>{% endif %}
   </dl>
   {% if user.role == 'admin' %}

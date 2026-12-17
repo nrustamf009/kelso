@@ -1,4 +1,4 @@
-"""`make demo`: a hub filled with DEMO talks in every state, so volunteers can try the whole flow on a phone.
+"""`make demo`: a hub with sample talks (fictional people) in every state, to try the whole flow on a phone.
 
 Uses the fake ASR/LLM and local storage (no models, no Google). All content is the bundled synthetic fixture.
 """
@@ -26,14 +26,14 @@ PLAN: list[tuple[str, str | None, bool, str | None]] = [
     ("A", "09:00", False, None),     # ready for review
     ("A", "10:00", True, None),      # approved and published
     ("B", "10:00", False, None),     # no publishing consent -> Private only
-    ("D", "13:00", False, "Ollama is not running on the hub (DEMO failure: press Retry)"),
+    ("D", "13:00", False, "Ollama is not running on the hub"),
     ("C", "10:00", False, None),     # no recording consent -> archived only
     ("B", None, False, None),        # recorded outside the schedule
 ]
 
 
 def seed(ctx: Context) -> list[int]:
-    """Create the DEMO sessions once. Returns their ids (empty if the hub already has sessions)."""
+    """Create the sample sessions once. Returns their ids (empty if the hub already has sessions)."""
     with db_session(ctx.db) as db:
         if db.exec(select(TalkSession).limit(1)).first() is not None:
             return []
@@ -55,7 +55,7 @@ def seed(ctx: Context) -> list[int]:
         override = None if entry else {"recording": True, "ai_processing": False, "publish_quotes": False,
                                        "publish_full": False}
         s = create_session(ctx, room_id=room, entry=entry, source="demo", source_ref="demo.m4a",
-                           title=None if entry else "Recording without a talk (DEMO)", consent_override=override,
+                           title=None if entry else "Room B recording, 12:05", consent_override=override,
                            status=Status.UPLOADED)
         if entry is None and day:
             from datetime import datetime, time
